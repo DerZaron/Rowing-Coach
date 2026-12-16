@@ -185,6 +185,7 @@ details.wk summary::-webkit-details-marker{display:none}
 .banner.warn{background:color-mix(in srgb,#e8a33d 20%,var(--surface));border-left:4px solid #e8a33d}
 .banner.alert{background:color-mix(in srgb,#e5484d 22%,var(--surface));border-left:4px solid #e5484d}
 details.more{border:1px dashed var(--line2);border-radius:10px;padding:8px 10px}details.more>summary{cursor:pointer;font-weight:600}details.more[open]>summary{margin-bottom:10px}details.more>.mbody{display:flex;flex-direction:column;gap:12px}
+table.phtab{width:100%;table-layout:fixed;border-collapse:collapse}table.phtab input{width:100%;min-width:0;padding:8px 2px;text-align:center;font-size:14px}table.phtab th,table.phtab td{padding:4px 2px;text-align:center;font-size:13px}table.phtab th{font-size:12px}table.phtab th:first-child,table.phtab td:first-child{text-align:left;width:26%}table.phtab tr.phsum td{font-weight:600;border-top:1px solid var(--line)}
 details.agrp{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--line)}details.agrp>summary{cursor:pointer}details.agrp[open]>summary{margin-bottom:6px}
 .aflt{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.aflt label{flex:1;min-width:180px}
 .obrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
@@ -5543,6 +5544,24 @@ function injBad(r){var io=dvGet("inj"),o=io&&io[r];return o||(INJ[r]||INJ.sonst)
 function revBox(key){var r=((dvGet("rev")||{})[key])||{};return '<label class="dchk"><input type="checkbox" data-rev="'+key+'"'+(r.ok?' checked':'')+'>fachlich geprüft</label><input type="text" data-revnote="'+key+'" placeholder="Prüfnotiz (zum Beispiel Name und Datum)" value="'+esc(r.note||"")+'">'}
 function assumeDef(a){return a[9]?(a[9].filter(function(o){return +o[0]===a[4]})[0]||[0,a[4]])[1]:a[4]+(a[3]?" "+a[3]:"")}
 function assumeBadge(a,ch){return "Standard: "+assumeDef(a)+(ch?" · geändert":"")}
+var PH_CL=[["s","Sprint"],["n","Normal"],["l","Lang"],["m","Marathon"]],PH_LIM=["phSprintMax","phNormMax","phLongMax"],PH_KEYS=PH_LIM.concat([].concat.apply([],PH_CL.map(function(c){return [1,2,3,4].map(function(i){return "w"+c[0]+"P"+i})})));
+var PH_NAMES=["1 Grundlagen","2 Vorbereitung","3 Aufbau","4 Wettkampf"];
+function phTabHtml(noRev){
+  var A={};ASSUME.forEach(function(a){A[a[1]]=a});
+  var ch=PH_KEYS.filter(function(k){return PAR(k)!==A[k][4]}).length;
+  function cell(k){var a=A[k];return '<td><input type="number" data-assume="'+k+'" min="'+a[5]+'" max="'+a[6]+'" step="'+a[7]+'" value="'+PAR(k)+'" aria-label="'+esc(a[2])+'" inputmode="decimal"></td>'}
+  function sums(){return PH_CL.map(function(c){var t=0;[1,2,3,4].forEach(function(i){t+=PAR("w"+c[0]+"P"+i)});return '<td data-phsum="'+c[0]+'">'+(Math.round(t*10)/10)+' %</td>'}).join("")}
+  var lim=[["Sprint bis","phSprintMax"],["Normal bis","phNormMax"],["Lang bis","phLongMax"]];
+  return '<div class="aRow" id="phTab"><strong>Phasenlängen nach Zielstrecke</strong><div class="meta">Anteil der Wochen vor dem Tapering je Phase in Prozent. Die Summe je Spalte muss nicht 100 ergeben, die App rechnet auf 100 % um. Die Klasse richtet sich nach der Strecke des Hauptrennens der Zielregatta.</div>'+
+   '<div style="overflow-x:auto"><table class="imx phtab"><tr><th>Phase</th>'+PH_CL.map(function(c){return '<th>'+c[1]+'</th>'}).join("")+'</tr>'+
+   [1,2,3,4].map(function(i){return '<tr><td>'+PH_NAMES[i-1]+'</td>'+PH_CL.map(function(c){return cell("w"+c[0]+"P"+i)}).join("")+'</tr>'}).join("")+
+   '<tr class="phsum"><td>Summe</td>'+sums()+'</tr></table></div>'+
+   '<div class="grid">'+lim.map(function(l){return '<label>'+l[0]+' (m)<input type="number" data-assume="'+l[1]+'" min="'+A[l[1]][5]+'" max="'+A[l[1]][6]+'" step="'+A[l[1]][7]+'" value="'+PAR(l[1])+'"></label>'}).join("")+'</div>'+
+   '<div class="meta">Darüber gilt Marathon. <span data-badge="phTab">'+(ch?ch+' von '+PH_KEYS.length+' Werten geändert':'Alle Werte auf Standard')+'</span> · Standardwerte und Quelle: Vorgabe des Trainers.</div>'+(noRev?'':revBox("a:phTab"))+'</div>'}
+function phTabUpd(){
+  var A={};ASSUME.forEach(function(a){A[a[1]]=a});var ch=PH_KEYS.filter(function(k){return PAR(k)!==A[k][4]}).length;
+  PH_CL.forEach(function(c){var e=app.querySelector('[data-phsum="'+c[0]+'"]');if(e){var t=0;[1,2,3,4].forEach(function(i){t+=PAR("w"+c[0]+"P"+i)});e.textContent=(Math.round(t*10)/10)+" %"}});
+  var b=app.querySelector('[data-badge="phTab"]');if(b)b.textContent=ch?ch+' von '+PH_KEYS.length+' Werten geändert':'Alle Werte auf Standard'}
 function assumeRow(a,noRev){
   var ch=PAR(a[1])!==a[4],cv=PAR(a[1]),ctl;
   if(a[9])ctl='<select data-assume="'+a[1]+'">'+a[9].map(function(o){return '<option value="'+o[0]+'"'+(+o[0]===cv?' selected':'')+'>'+esc(o[1])+'</option>'}).join("")+'</select>';
@@ -5553,8 +5572,8 @@ function injMatrixHtml(){
    Object.keys(INJ).map(function(r){return '<tr><td>'+esc(INJ[r].n)+'</td>'+MODES.map(function(m){return '<td><input type="checkbox" data-injbad="'+r+'|'+m[0]+'"'+(injBad(r).indexOf(m[0])>=0?' checked':'')+' aria-label="'+esc(INJ[r].n+": "+m[1])+'"></td>'}).join("")+'</tr>'}).join("")+'</table></div>'+revBox("inj")+'</div>'}
 function assumeHtml(){
   var groups=[],gm={};ASSUME.forEach(function(a){if(!gm[a[0]]){gm[a[0]]=[];groups.push(a[0])}gm[a[0]].push(a)});
-  var rev=dvGet("rev")||{},n=ASSUME.filter(function(a){return rev["a:"+a[1]]&&rev["a:"+a[1]].ok}).length+(rev.inj&&rev.inj.ok?1:0);
-  return '<details class="fold card" id="devA" data-k="devA"'+(foldOpen2("devA",true)?' open':'')+'><summary><h2>Annahmen</h2><span class="meta" id="devASum">'+n+' von '+(ASSUME.length+1)+' geprüft</span></summary><div class="foldbody">'+aFltHtml()+'<div class="meta">Hier lassen sich alle Annahmen der App überarbeiten.'+(SES?' Die Werte gelten nur für deinen eigenen Plan. Die Annahmen von Sportlern bearbeitest du in der Trainer-Ansicht (Sportler, Annahmen) oder im Adminbereich. Der Haken „fachlich geprüft“ gilt für den ganzen Verein.':' Die Werte gelten nur auf diesem Gerät.')+' Werte der Plan-Kategorien wirken erst nach der nächsten Neuberechnung des Plans, alle anderen sofort. Markiere eine Annahme als geprüft und notiere, wer sie bestätigt hat.</div><div class="row"><button class="btn small ghost danger" type="button" id="devReset">Alle Annahmen auf Standard zurücksetzen</button></div>'+presHtml()+
+  var rev=dvGet("rev")||{},n=ASSUME.filter(function(a){return PH_KEYS.indexOf(a[1])<0&&rev["a:"+a[1]]&&rev["a:"+a[1]].ok}).length+(rev["a:phTab"]&&rev["a:phTab"].ok?1:0)+(rev.inj&&rev.inj.ok?1:0);
+  return '<details class="fold card" id="devA" data-k="devA"'+(foldOpen2("devA",true)?' open':'')+'><summary><h2>Annahmen</h2><span class="meta" id="devASum">'+n+' von '+(ASSUME.length-PH_KEYS.length+2)+' geprüft</span></summary><div class="foldbody">'+aFltHtml()+'<div class="meta">Hier lassen sich alle Annahmen der App überarbeiten.'+(SES?' Die Werte gelten nur für deinen eigenen Plan. Die Annahmen von Sportlern bearbeitest du in der Trainer-Ansicht (Sportler, Annahmen) oder im Adminbereich. Der Haken „fachlich geprüft“ gilt für den ganzen Verein.':' Die Werte gelten nur auf diesem Gerät.')+' Werte der Plan-Kategorien wirken erst nach der nächsten Neuberechnung des Plans, alle anderen sofort. Markiere eine Annahme als geprüft und notiere, wer sie bestätigt hat.</div><div class="row"><button class="btn small ghost danger" type="button" id="devReset">Alle Annahmen auf Standard zurücksetzen</button></div>'+presHtml()+
    assumeSecHtml(false)+injMatrixHtml()+(SES?cfgCopyHtml():'')+
    '<div class="row"><button class="btn small" type="button" id="devCopy">Annahmen als Text kopieren</button></div><div class="meta" id="devMsg" role="status"></div></div></details>'}
 function daysPickHtml(p,c){
@@ -5574,7 +5593,7 @@ function aSecOf(a){return ASEC[a[1]]||"alg"}
 /* Gliederung: erst individuelle Annahmen, dann die weiteren nach Allgemein, rudern, Ausdauer, Kraft, Hybrid. Die bisherigen Unterkategorien bleiben. */
 function aGroupsHtml(list,noRev){
   var groups=[],gm={};list.forEach(function(a){if(!gm[a[0]]){gm[a[0]]=[];groups.push(a[0])}gm[a[0]].push(a)});
-  return groups.map(function(g){return aGrp(g,gm[g].map(function(a){return assumeRow(a,noRev)}).join(""),gm[g])}).join("")}
+  return groups.map(function(g){var inner=gm[g].map(function(a){return PH_KEYS.indexOf(a[1])>=0?"":assumeRow(a,noRev)}).join("");if(gm[g].some(function(a){return PH_KEYS.indexOf(a[1])>=0}))inner=phTabHtml(noRev)+inner;return aGrp(g,inner,gm[g])}).join("")}
 function assumeSecHtml(indOnly,noRev){
   var ind=ASSUME.filter(function(a){return aSecOf(a)==="ind"});
   var h='<div class="phase" style="margin-top:6px">Individuelle Annahmen</div><div class="meta">Persönliche Werte. Jeder kann sie für den eigenen Plan ändern, auch ohne Trainer-Modus.</div>'+aGroupsHtml(ind,indOnly||noRev);
@@ -5645,7 +5664,7 @@ function aGrpPlaceholder(){}
 function bindDev(){
   var on=document.getElementById("devOn");if(!on)return;
   on.onchange=function(){S.dev.on=on.checked;persist();rerender()};
-  function sumA(){var el=document.getElementById("devASum");if(!el)return;var rev=dvGet("rev")||{},n=ASSUME.filter(function(a){return rev["a:"+a[1]]&&rev["a:"+a[1]].ok}).length+(rev.inj&&rev.inj.ok?1:0);el.textContent=n+" von "+(ASSUME.length+1)+" geprüft"}
+  function sumA(){var el=document.getElementById("devASum");if(!el)return;var rev=dvGet("rev")||{},n=ASSUME.filter(function(a){return PH_KEYS.indexOf(a[1])<0&&rev["a:"+a[1]]&&rev["a:"+a[1]].ok}).length+(rev["a:phTab"]&&rev["a:phTab"].ok?1:0)+(rev.inj&&rev.inj.ok?1:0);el.textContent=n+" von "+(ASSUME.length-PH_KEYS.length+2)+" geprüft"}
   function sumP(){var el=document.getElementById("devPSum");if(!el)return;var keys=Object.keys(PRAISE_DEF),rev=dvGet("rev")||{},n=keys.filter(function(k){return rev["p:"+k]&&rev["p:"+k].ok}).length,f=0;keys.forEach(function(k){PT(k).forEach(function(t){if(lintText(t).length)f++})});el.textContent=n+" von "+keys.length+" gegengelesen, "+f+" Hinweise"}
   bindAssumeRows();
   bindCfgCopy();bindPres();
@@ -6558,6 +6577,7 @@ function assumeChange(inp){
   var P0=Object.assign({},S.par||{});if(v===a[4])delete P0[a[1]];else P0[a[1]]=v;dvSet("par",P0);
   applyZoneBounds();applyIllness();persist();
   var b=app.querySelector('[data-badge="'+a[1]+'"]');if(b)b.textContent=assumeBadge(a,v!==a[4]);
+  if(PH_KEYS.indexOf(a[1])>=0)phTabUpd();
   return msg}
 function cfgCopyHtml(){
   var me=SRV.me();if(!me)return "";
