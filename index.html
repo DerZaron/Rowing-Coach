@@ -721,8 +721,10 @@ var KIND_ORDER={EXAL:2,EXA:3,INT:1,TEST:1,KR:4,EGUE:5,AKT:6,RV:7,REG:0};
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function round5(v){return Math.round(v/5)*5}
 
-function allocPhases(W){
-  var tw=Math.round(PAR("taperWeeks")),tp=tw>0?Math.min(tw,Math.max(1,W-2)):(W>=12?2:1),rest=W-tp,keys=["P1","P2","P3","P4"],wts=[PAR("wP1"),PAR("wP2"),PAR("wP3"),PAR("wP4")];
+function phCat(m){m=+m||0;return m<=PAR("phSprintMax")?"s":m<=PAR("phNormMax")?"n":m<=PAR("phLongMax")?"l":"m"}
+var PH_CAT_NAME={s:"Sprint",n:"Normal",l:"Lang",m:"Marathon"};
+function allocPhases(W,dist){var pc=phCat(dist||1000);
+  var tw=Math.round(PAR("taperWeeks")),tp=tw>0?Math.min(tw,Math.max(1,W-2)):(W>=12?2:1),rest=W-tp,keys=["P1","P2","P3","P4"],wts=[PAR("w"+pc+"P1"),PAR("w"+pc+"P2"),PAR("w"+pc+"P3"),PAR("w"+pc+"P4")];
   var use=rest>=4?[0,1,2,3]:rest===3?[1,2,3]:rest===2?[2,3]:rest===1?[3]:[];
   var cnt=[0,0,0,0],list=[],i;
   use.forEach(function(j){cnt[j]=1});
@@ -982,7 +984,7 @@ function sessItem(s){var it=catItem(s.intId);if(!it||!s.tap)return it;var t=tapO
 /* Reine Belastungszeit eines Intervalls (ohne Pausen, Aufwaermen, Cooldown) */
 function workMin(it,mode){if(!it)return null;if(it.wmin!=null)return it.wmin;if(it.wdist){var pr=personalPace(it,mode)||paceRange(repDist(it),mode);return it.wdist/500*(pr[0]+pr[1])/2/60}return null}
 /* ---------- Version, Plan-Hinweise, Soll-Ist, Umfangsdiagramm, Zielsplits, Selbsttest ---------- */
-var APP_VER="6.0",GEN_V=7;
+var APP_VER="6.1",GEN_V=8;
 function oldPlanHtml(){var p=S.plan;if(!p||p.v!==3||(p.gv||0)>=GEN_V||(S.profile&&S.profile.oldPlanOk===p.created))return "";
   return '<div class="banner warn" data-nocond><span>Dein Plan wurde mit einer älteren Version der App berechnet. Die neue Stundenlogik (Pflichtumfang 75 bis 125 % der Mindestzeit, optionale Einheiten bis zur Gesamtzeit, Tapering mit weniger Wiederholungen, Regattavorbereitung am Vortag) gilt erst nach einer Neuberechnung. Vergangene und laufende Wochen bleiben erhalten.</span><span class="row"><button class="btn small" type="button" id="opRe">Ab nächster Woche neu berechnen</button><button class="btn small ghost" type="button" id="opOk">Später</button></span></div>'}
 function bindOldPlan(rer){var a=document.getElementById("opRe"),b=document.getElementById("opOk");
@@ -1440,7 +1442,7 @@ function genPlan(c,anchor){
   var recs=[];
   cycles.forEach(function(cy,ci){
     if(ci>0)recs.push({idx:cy.s-1,ph:"RG",cy:ci,wk:0,len:1,tp:0});
-    var list=allocPhases(cy.e-cy.s+1),tp=list.filter(function(p){return p==="P5"}).length,cnt={};
+    var list=allocPhases(cy.e-cy.s+1,cy.t&&cy.t.dist),tp=list.filter(function(p){return p==="P5"}).length,cnt={};
     list.forEach(function(ph,i){
       var len=list.filter(function(p){return p===ph}).length;cnt[ph]=cnt[ph]||0;
       recs.push({idx:cy.s+i,ph:ph,cy:ci,wk:cnt[ph]++,len:len,tp:tp,cw:i})})});
@@ -2858,10 +2860,25 @@ var ASSUME=[
  ["Planstruktur (wirkt nach Neuberechnung des Plans)","taperWeeks","Tapering-Länge vor der Zielregatta (0 = automatisch)","Wochen",0,0,3,1,"Metaanalyse Wang 2023: höchstens 21 Tage, am besten 8 bis 14 Tage. British Rowing: Clubruderer mit 5 bis 6 h pro Woche nur wenige Tage. Automatisch: 2 Wochen ab 12 Wochen Vorlauf, sonst 1."],
  ["Planstruktur (wirkt nach Neuberechnung des Plans)","taperPct1","Tapering: Umfang in den ersten Tapering-Wochen","%",50,20,100,5,"Wang 2023: Reduktion um 41 bis 60 % wirkte am besten. Intensität und Häufigkeit beibehalten."],
  ["Planstruktur (wirkt nach Neuberechnung des Plans)","taperPct","Tapering: Umfang in der Regattawoche (bei einer Woche: im ganzen Tapering)","%",30,20,100,5,"Annahme. Liegt unter dem Bereich der Metaanalyse (Reduktion 41 bis 60 %), weil die Woche die Regatta enthält."],
- ["Planstruktur (wirkt nach Neuberechnung des Plans)","wP1","Zeitanteil Phase 1 Grundlagenaufbau","%",27,5,60,1,"Annahme (Vereinsplan). Anteile werden auf 100 % umgerechnet."],
- ["Planstruktur (wirkt nach Neuberechnung des Plans)","wP2","Zeitanteil Phase 2 Vorbereitung","%",24,5,60,1,"Annahme (Vereinsplan)"],
- ["Planstruktur (wirkt nach Neuberechnung des Plans)","wP3","Zeitanteil Phase 3 Aufbau","%",22,5,60,1,"Annahme (Vereinsplan)"],
- ["Planstruktur (wirkt nach Neuberechnung des Plans)","wP4","Zeitanteil Phase 4 Wettkampf","%",27,5,60,1,"Annahme (Vereinsplan)"],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","phSprintMax","Streckenklasse Sprint: längste Zielstrecke","m",999,200,3000,1,"Vorgabe des Trainers: Sprint sind alle Rennen bis einschließlich 999 m."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","phNormMax","Streckenklasse Normal: längste Zielstrecke","m",5000,1000,20000,100,"Vorgabe des Trainers: Normal geht bis 5000 m."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","phLongMax","Streckenklasse Lang: längste Zielstrecke (darüber Marathon)","m",15000,5000,60000,500,"Vorgabe des Trainers: Lang geht bis 15000 m, darüber gilt Marathon."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wsP1","Zeitanteil Phase 1 Grundlagenaufbau bei Zielstrecke Sprint","%",17.5,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wsP2","Zeitanteil Phase 2 Vorbereitung bei Zielstrecke Sprint","%",22.5,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wsP3","Zeitanteil Phase 3 Aufbau bei Zielstrecke Sprint","%",30,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wsP4","Zeitanteil Phase 4 Wettkampf bei Zielstrecke Sprint","%",30,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wnP1","Zeitanteil Phase 1 Grundlagenaufbau bei Zielstrecke Normal","%",22.5,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wnP2","Zeitanteil Phase 2 Vorbereitung bei Zielstrecke Normal","%",27.5,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wnP3","Zeitanteil Phase 3 Aufbau bei Zielstrecke Normal","%",25,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wnP4","Zeitanteil Phase 4 Wettkampf bei Zielstrecke Normal","%",25,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wlP1","Zeitanteil Phase 1 Grundlagenaufbau bei Zielstrecke Lang","%",22.5,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wlP2","Zeitanteil Phase 2 Vorbereitung bei Zielstrecke Lang","%",27.5,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wlP3","Zeitanteil Phase 3 Aufbau bei Zielstrecke Lang","%",27.5,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wlP4","Zeitanteil Phase 4 Wettkampf bei Zielstrecke Lang","%",22.5,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wmP1","Zeitanteil Phase 1 Grundlagenaufbau bei Zielstrecke Marathon","%",27.5,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wmP2","Zeitanteil Phase 2 Vorbereitung bei Zielstrecke Marathon","%",32.5,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wmP3","Zeitanteil Phase 3 Aufbau bei Zielstrecke Marathon","%",22.5,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
+ ["Planstruktur (wirkt nach Neuberechnung des Plans)","wmP4","Zeitanteil Phase 4 Wettkampf bei Zielstrecke Marathon","%",17.5,5,60,0.5,"Vorgabe des Trainers. Die Anteile werden auf 100 % umgerechnet. Das Tapering wird vorher abgezogen."],
  ["Planstruktur (wirkt nach Neuberechnung des Plans)","deloadEvery","Entlastungswoche alle … Wochen (Plan mit Zielregatta)","Wochen",4,3,8,1,"Praxis. Für Ausdauersport nicht belegt. Umfrage bei Kraftathleten: im Mittel alle 5,6 Wochen."],
  ["Planstruktur (wirkt nach Neuberechnung des Plans)","ageEasy","Nur leichte Intervalle (Tempo, Schwelle 1) unter","Jahren",15,10,20,1,"Annahme. Die Quellen nennen keine feste Altersgrenze."],
  ["Planstruktur (wirkt nach Neuberechnung des Plans)","ageNoAna","Keine anaeroben Intervalle unter","Jahren",17,12,20,1,"Annahme. Die Quellen nennen keine feste Altersgrenze."],
@@ -3045,7 +3062,7 @@ var FIXED=[ ["Intervalle","paceErgoShortLo","Ergo, kurze Wiederholungen (bis 500
 /* Kategorien und Reihenfolge der Annahmen */
 (function(){
   var ORD=[
-   ["Plan: Phasen und Tapering",["wP1","wP2","wP3","wP4","taperWeeks","taperPct1","taperPct","rgPct","winterErgo"]],
+   ["Plan: Phasen und Tapering",["phSprintMax","phNormMax","phLongMax","wsP1","wsP2","wsP3","wsP4","wnP1","wnP2","wnP3","wnP4","wlP1","wlP2","wlP3","wlP4","wmP1","wmP2","wmP3","wmP4","taperWeeks","taperPct1","taperPct","rgPct","winterErgo"]],
    ["Plan: Wochenumfang je Phase",["pflLo","pflHi","pmP1a","pmP1b","pmP2a","pmP2b","pmP3a","pmP3b","pmP4a","pmP4b","pmIntro","pmDeload","pmPostReg","pmAufBase","pmAufStep","pmAufDeload","pmErhalt"]],
    ["Plan: Steigerung und Entlastung",["capPct","capFloorPct","deloadEvery","deloadPct","postRegPct"]],
    ["Plan: Intervalle und Intensität",["profile","maxInt","intShare","lvl0MaxInt","lvl0W2","lvl0W3","lvl1MaxInt","lvl1W3","rampStart","rampStep","lockP12","lockP34","p3IntHeavy","intMid","intMaxShare"]],
@@ -3069,7 +3086,7 @@ var DPAR={};ASSUME.forEach(function(a){DPAR[a[1]]=a[4]});var FIXK={};FIXED.forEa
 var PARDEF=[];
 var ASEC={};(function(){
   var L={ind:["kraftWinter","kraftSommer","capPct","capFloorPct","deloadPct","ovPct","ovRpePct","goalPct","jokerWeeks","lvLow","lvHigh","lvVHigh","intMaxShare","pmAufBase","pmAufStep","pmAufDeload","pmErhalt","rampStart","rampStep","exaMin","xlP1","xlP2","xlP3","xlP4","xnP1","xnP2","xnP3","xnP4","kmP1","kmP2","kmP3","kmP4","emP1","emP2","emP3","emP4","optMin","optMax","illStartPct","illRampPerDay","illRampMax","vacShortPct","vacStartPct","injStartPct","ciRhrWarn","ciRhrRest","warnRhr","warnSleep","warnSore","warnMood","cycDefLen","cycOvLead","cycAdaptDays","cycAdaptPre","cycPhasePct","cycSymPain","cycSymEn","cycSymPct","fcExaMin","fcExaLauf","fcLongLauf","fcExaRad","fcLongRad","fcExaErgo","fcLongErgo","fcEgMin","auSuppMin","krCardioMin","krCardioMax","krKrMin","krKrMax","hyKrMin","hyKrMax","kpStep","kpReps","kpRir","kpRirLow","kpRirHigh"],
-   rud:["wP1","wP2","wP3","wP4","taperWeeks","taperPct1","taperPct","rgPct","winterErgo","pmP1a","pmP1b","pmP2a","pmP2b","pmP3a","pmP3b","pmP4a","pmP4b","deloadEvery","postRegPct","profile","maxInt","intShare","p3IntHeavy","intMid","longW","ageTest","testMin","aktMin","rvMin"],
+   rud:["phSprintMax","phNormMax","phLongMax","wsP1","wsP2","wsP3","wsP4","wnP1","wnP2","wnP3","wnP4","wlP1","wlP2","wlP3","wlP4","wmP1","wmP2","wmP3","wmP4","taperWeeks","taperPct1","taperPct","rgPct","winterErgo","pmP1a","pmP1b","pmP2a","pmP2b","pmP3a","pmP3b","pmP4a","pmP4b","deloadEvery","postRegPct","profile","maxInt","intShare","p3IntHeavy","intMid","longW","ageTest","testMin","aktMin","rvMin"],
    aus:["auIntTwoFrom","auSupp1From","auSupp2From","auTaperWeeks","auTaperPct1","auTaperPct","paceExaLo","paceExaHi","paceTmpLo","paceTmpHi","paceInaLo","paceInaHi","paceHiaLo","paceHiaHi","paceAnaLo","paceAnaHi"],
    kra:["krEgFrom","krIntFrom","kCutPct","kCutCardio"],hyb:["hyEgFrom","hyIntFrom","hyLongFrom"]};
   Object.keys(L).forEach(function(sec){L[sec].forEach(function(k){ASEC[k]=sec})});
