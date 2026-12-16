@@ -186,6 +186,7 @@ details.wk summary::-webkit-details-marker{display:none}
 .banner.alert{background:color-mix(in srgb,#e5484d 22%,var(--surface));border-left:4px solid #e5484d}
 details.more{border:1px dashed var(--line2);border-radius:10px;padding:8px 10px}details.more>summary{cursor:pointer;font-weight:600}details.more[open]>summary{margin-bottom:10px}details.more>.mbody{display:flex;flex-direction:column;gap:12px}
 table.phtab{width:100%;table-layout:fixed;border-collapse:collapse}table.phtab input{width:100%;min-width:0;padding:8px 2px;text-align:center;font-size:14px}table.phtab th,table.phtab td{padding:4px 2px;text-align:center;font-size:13px}table.phtab th{font-size:12px}table.phtab th:first-child,table.phtab td:first-child{text-align:left;width:26%}table.phtab tr.phsum td{font-weight:600;border-top:1px solid var(--line)}
+.gtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gtools input{flex:1;min-width:150px}.chgrow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}details.amore{display:flex;flex-direction:column;gap:6px}details.amore>summary,details.achg>summary{cursor:pointer}details.achg{padding:8px 0}table.phtab tr.phprev td{color:var(--muted,inherit);font-size:12px}
 details.agrp{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--line)}details.agrp>summary{cursor:pointer}details.agrp[open]>summary{margin-bottom:6px}
 .aflt{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.aflt label{flex:1;min-width:180px}
 .obrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
@@ -5544,36 +5545,95 @@ function injBad(r){var io=dvGet("inj"),o=io&&io[r];return o||(INJ[r]||INJ.sonst)
 function revBox(key){var r=((dvGet("rev")||{})[key])||{};return '<label class="dchk"><input type="checkbox" data-rev="'+key+'"'+(r.ok?' checked':'')+'>fachlich geprüft</label><input type="text" data-revnote="'+key+'" placeholder="Prüfnotiz (zum Beispiel Name und Datum)" value="'+esc(r.note||"")+'">'}
 function assumeDef(a){return a[9]?(a[9].filter(function(o){return +o[0]===a[4]})[0]||[0,a[4]])[1]:a[4]+(a[3]?" "+a[3]:"")}
 function assumeBadge(a,ch){return "Standard: "+assumeDef(a)+(ch?" · geändert":"")}
-var PH_CL=[["s","Sprint"],["n","Normal"],["l","Lang"],["m","Marathon"]],PH_LIM=["phSprintMax","phNormMax","phLongMax"],PH_KEYS=PH_LIM.concat([].concat.apply([],PH_CL.map(function(c){return [1,2,3,4].map(function(i){return "w"+c[0]+"P"+i})})));
+var PH_CL=[["s","Sprint"],["n","Normal"],["l","Lang"],["m","Marathon"]];
 var PH_NAMES=["1 Grundlagen","2 Vorbereitung","3 Aufbau","4 Wettkampf"];
-function phTabHtml(noRev){
-  var A={};ASSUME.forEach(function(a){A[a[1]]=a});
-  var ch=PH_KEYS.filter(function(k){return PAR(k)!==A[k][4]}).length;
-  function cell(k){var a=A[k];return '<td><input type="number" data-assume="'+k+'" min="'+a[5]+'" max="'+a[6]+'" step="'+a[7]+'" value="'+PAR(k)+'" aria-label="'+esc(a[2])+'" inputmode="decimal"></td>'}
-  function sums(){return PH_CL.map(function(c){var t=0;[1,2,3,4].forEach(function(i){t+=PAR("w"+c[0]+"P"+i)});return '<td data-phsum="'+c[0]+'">'+(Math.round(t*10)/10)+' %</td>'}).join("")}
-  var lim=[["Sprint bis","phSprintMax"],["Normal bis","phNormMax"],["Lang bis","phLongMax"]];
-  return '<div class="aRow" id="phTab"><strong>Phasenlängen nach Zielstrecke</strong><div class="meta">Anteil der Wochen vor dem Tapering je Phase in Prozent. Die Summe je Spalte muss nicht 100 ergeben, die App rechnet auf 100 % um. Die Klasse richtet sich nach der Strecke des Hauptrennens der Zielregatta.</div>'+
-   '<div style="overflow-x:auto"><table class="imx phtab"><tr><th>Phase</th>'+PH_CL.map(function(c){return '<th>'+c[1]+'</th>'}).join("")+'</tr>'+
-   [1,2,3,4].map(function(i){return '<tr><td>'+PH_NAMES[i-1]+'</td>'+PH_CL.map(function(c){return cell("w"+c[0]+"P"+i)}).join("")+'</tr>'}).join("")+
-   '<tr class="phsum"><td>Summe</td>'+sums()+'</tr></table></div>'+
-   '<div class="grid">'+lim.map(function(l){return '<label>'+l[0]+' (m)<input type="number" data-assume="'+l[1]+'" min="'+A[l[1]][5]+'" max="'+A[l[1]][6]+'" step="'+A[l[1]][7]+'" value="'+PAR(l[1])+'"></label>'}).join("")+'</div>'+
-   '<div class="meta">Darüber gilt Marathon. <span data-badge="phTab">'+(ch?ch+' von '+PH_KEYS.length+' Werten geändert':'Alle Werte auf Standard')+'</span> · Standardwerte und Quelle: Vorgabe des Trainers.</div>'+(noRev?'':revBox("a:phTab"))+'</div>'}
-function phTabUpd(){
-  var A={};ASSUME.forEach(function(a){A[a[1]]=a});var ch=PH_KEYS.filter(function(k){return PAR(k)!==A[k][4]}).length;
-  PH_CL.forEach(function(c){var e=app.querySelector('[data-phsum="'+c[0]+'"]');if(e){var t=0;[1,2,3,4].forEach(function(i){t+=PAR("w"+c[0]+"P"+i)});e.textContent=(Math.round(t*10)/10)+" %"}});
-  var b=app.querySelector('[data-badge="phTab"]');if(b)b.textContent=ch?ch+' von '+PH_KEYS.length+' Werten geändert':'Alle Werte auf Standard'}
+function aKeys4(pre,suf){return [1,2,3,4].map(function(i){return pre+i+(suf||"")})}
+var A_TABS=[
+ {id:"ph",grp:"Plan: Phasen und Tapering",imp:1,kind:"ph",title:"Phasenlängen nach Zielstrecke",
+  note:"Anteil der Wochen vor dem Tapering je Phase in Prozent. Die Summe je Spalte muss nicht 100 ergeben, die App rechnet auf 100 % um. Die Klasse richtet sich nach der Strecke des Hauptrennens der Zielregatta.",
+  cols:PH_CL.map(function(c){return c[1]}),rows:[1,2,3,4].map(function(i){return [PH_NAMES[i-1],PH_CL.map(function(c){return "w"+c[0]+"P"+i})]}),
+  ex:[["Sprint bis (m)","phSprintMax"],["Normal bis (m)","phNormMax"],["Lang bis (m)","phLongMax"]],exNote:"Darüber gilt Marathon.",src:"Vorgabe des Trainers.",w:"26%"},
+ {id:"ma",grp:"Alter: Masters",imp:1,title:"Masters-Stufen",
+  note:"Je Stufe gelten andere Grenzen. Die Stufe richtet sich nach dem Alter. Die Werte sind zuerst milde gewählt.",
+  cols:["Stufe 1","Stufe 2","Stufe 3"],rows:[["Beginnt ab Alter (Jahre)",["ageM1","ageM2","ageM3"]],["Intervalleinheiten pro Woche, höchstens",["ageInt1","ageInt2","ageInt3"]],["Intervallanteil an den Pflichteinheiten, höchstens (%)",["ageShare1","ageShare2","ageShare3"]],["Entlastungswoche alle … Wochen",["ageDel1","ageDel2","ageDel3"]],["Steigerung pro Woche, höchstens (%)",["ageRamp1","ageRamp2","ageRamp3"]],["Krafteinheiten in Phase 1 und 2, mindestens",["ageKr1","ageKr2","ageKr3"]]],
+  src:"Annahme aus der Praxis, nicht recherchiert.",w:"40%"},
+ {id:"wu",grp:"Plan: Wochenumfang je Phase",imp:1,title:"Pflichtumfang je Phase",
+  note:"Anteil der Mindestzeit in Prozent. Der Umfang steigt linear von Anfang bis Ende der Phase.",
+  cols:["Anfang","Ende"],rows:[1,2,3,4].map(function(i){return [PH_NAMES[i-1],["pmP"+i+"a","pmP"+i+"b"]]}),src:"Annahme (Vereinsplan).",w:"44%"},
+ {id:"du",grp:"Plan: Dauer der Einheiten",imp:0,title:"Dauer der Einheiten je Phase",
+  note:"Höchstdauer der exA-Einheiten bzw. Dauer der Kraft- und EGÜ-Einheiten in Minuten.",
+  cols:["Phase 1","Phase 2","Phase 3","Phase 4"],rows:[["exA normal, höchstens",aKeys4("xnP")],["exA lang, höchstens",aKeys4("xlP")],["Kraft",aKeys4("kmP")],["EGÜ",aKeys4("emP")]],src:"bisherige Planwerte der App, nicht recherchiert.",w:"26%"},
+ {id:"ju",grp:"Alter und Jugend",imp:1,title:"Begrenzung nach Altersklasse",
+  note:"Gilt, wenn die Begrenzung im Profil aktiv ist. 0 bedeutet keine Grenze.",
+  cols:["Einheiten pro Woche","Stunden pro Woche"],rows:[["Kinder (U15)",["limU15","ageHU15"]],["B-Junioren (15 bis 16)",["limB","ageHB"]],["A-Junioren (17 bis 18)",["limA","ageHA"]],["Senioren (ab 19)",["limS",null]]],src:"Annahme aus der Praxis, nicht recherchiert.",w:"40%"},
+ {id:"hf",grp:"Herzfrequenzzonen (Prozent des Maximalpulses)",imp:0,title:"Zonengrenzen",
+  note:"Prozent des Maximalpulses bzw. der Herzfrequenzreserve (British Rowing). Die Grenzen müssen aufsteigen. Die Methode wählst du im Profil.",
+  cols:["Maximalpuls (%)","Reserve (%)"],rows:[["Untergrenze exA",["zlo0","hrr0"]],["exA und Tempo",["zb1","hrr1"]],["Tempo und INA",["zb2","hrr2"]],["INA und HIA",["zb3","hrr3"]],["HIA und Anaerob",["zb4","hrr4"]],["Obergrenze Anaerob",["zhi","hrr5"]]],src:"siehe Quellen der Einzelwerte in den Annahmen als Text.",w:"40%"}];
+function aMeta(k){return ASSUME.filter(function(a){return a[1]===k})[0]}
+function aTabKeys(t){var k=[];t.rows.forEach(function(r){r[1].forEach(function(x){if(x)k.push(x)})});(t.ex||[]).forEach(function(e){k.push(e[1])});return k}
+var TAB_KEYS=[].concat.apply([],A_TABS.map(aTabKeys));
+var A_IMP=["profile","maxInt","intShare","intMaxShare","p3IntHeavy","deloadEvery","deloadPct","capPct","capFloorPct","taperWeeks","pflLo","pflHi","lockP12","lockP34","lvl0MaxInt","lvl1MaxInt","kraftWinter","kraftSommer","ageEasy","ageNoAna","ageKraft","ageGap","missWeeks","goalPct","warnRhr","illStartPct","vacShortPct","vacStartPct","injStartPct","cycPhasePct","rampStart","rampStep"];
+function aTabStat(t){var K=aTabKeys(t),c=K.filter(function(k){return PAR(k)!==aMeta(k)[4]}).length;return c?c+' von '+K.length+' Werten geändert':'Alle Werte auf Standard'}
+function aRevCount(rev){var n=ASSUME.filter(function(a){return TAB_KEYS.indexOf(a[1])<0&&rev["a:"+a[1]]&&rev["a:"+a[1]].ok}).length;A_TABS.forEach(function(t){if(rev["a:tab_"+t.id]&&rev["a:tab_"+t.id].ok)n++});return n+(rev.inj&&rev.inj.ok?1:0)}
+function aRevTotal(){return ASSUME.length-TAB_KEYS.length+A_TABS.length+1}
+function phPrevTxt(ci){var lim=[PAR("phSprintMax"),PAR("phNormMax")+0,PAR("phLongMax")],d=[lim[0],lim[0]+1,lim[1]+1,lim[2]+1][ci],l=allocPhases(40,d),n={P1:0,P2:0,P3:0,P4:0,P5:0};l.forEach(function(x){n[x]++});return n.P1+"/"+n.P2+"/"+n.P3+"/"+n.P4+" + "+n.P5}
+function phSumTxt(c){var t=0;[1,2,3,4].forEach(function(i){t+=PAR("w"+c[0]+"P"+i)});return (Math.round(t*10)/10)+" %"}
+function aCell(k){if(!k)return '<td></td>';var a=aMeta(k);return '<td><input type="number" data-assume="'+k+'" min="'+a[5]+'" max="'+a[6]+'" step="'+a[7]+'" value="'+PAR(k)+'" aria-label="'+esc(a[2])+'" inputmode="decimal"></td>'}
+function aTabHtml(t,noRev){
+  var ph=t.kind==="ph";
+  return '<div class="aRow aTab" id="aTab_'+t.id+'" data-tab="'+t.id+'"><strong>'+esc(t.title)+'</strong><div class="meta">'+esc(t.note)+'</div>'+
+   '<div style="overflow-x:auto"><table class="imx phtab"><tr><th style="width:'+(t.w||"30%")+'"></th>'+t.cols.map(function(c){return '<th>'+esc(c)+'</th>'}).join("")+'</tr>'+
+   t.rows.map(function(r){return '<tr><td>'+esc(r[0])+'</td>'+r[1].map(aCell).join("")+'</tr>'}).join("")+
+   (ph?'<tr class="phsum"><td>Summe</td>'+PH_CL.map(function(c){return '<td data-phsum="'+c[0]+'">'+phSumTxt(c)+'</td>'}).join("")+'</tr><tr class="phprev"><td>40 Wochen</td>'+PH_CL.map(function(c,ci){return '<td data-phprev="'+ci+'">'+phPrevTxt(ci)+'</td>'}).join("")+'</tr>':'')+'</table></div>'+
+   (ph?'<div class="meta">Zeile „40 Wochen“: Vorschau der Wochen je Phase 1/2/3/4 plus Tapering bei 40 Wochen bis zur Zielregatta.</div>':'')+
+   (t.ex?'<div class="grid">'+t.ex.map(function(e){var a=aMeta(e[1]);return '<label>'+esc(e[0])+'<input type="number" data-assume="'+e[1]+'" min="'+a[5]+'" max="'+a[6]+'" step="'+a[7]+'" value="'+PAR(e[1])+'"></label>'}).join("")+'</div>':'')+
+   '<div class="meta">'+(t.exNote?esc(t.exNote)+' ':'')+'<span data-badge="tab_'+t.id+'">'+aTabStat(t)+'</span> · Quelle oder Status: '+esc(t.src)+'</div>'+
+   '<div class="row"><button class="btn small ghost danger" type="button" data-tabreset="'+t.id+'"'+(aTabStat(t)==="Alle Werte auf Standard"?' hidden':'')+'>Tabelle auf Standard</button></div>'+(noRev?'':revBox("a:tab_"+t.id))+'</div>'}
+function aChgItems(scope){return ASSUME.filter(function(a){return PAR(a[1])!==a[4]&&(scope==="all"||ASEC[a[1]]==="ind")})}
+function aChgBody(scope){var L=aChgItems(scope);if(!L.length)return '<div class="meta">Alle Werte stehen auf Standard.</div>';
+  return L.map(function(a){return '<div class="chgrow"><div><strong>'+esc(a[2])+'</strong><div class="meta">'+esc(a[0])+' · aktuell '+PAR(a[1])+(a[3]?' '+esc(a[3]):'')+', Standard '+a[4]+(a[3]?' '+esc(a[3]):'')+'</div></div><button type="button" class="btn small ghost" data-areset="'+a[1]+'">Auf Standard</button></div>'}).join("")}
+function aChgHtml(scope,id){var n=aChgItems(scope).length;return '<details class="achg" id="chg_'+id+'" data-scope="'+scope+'"><summary><strong>Meine Änderungen</strong> <span class="meta" data-chgn>'+(n?pl(n,"Wert","Werte"):'keine')+'</span></summary><div data-chgbody>'+aChgBody(scope)+'</div></details>'}
+function aGrpStat(keys){var n=keys.length,ch=keys.filter(function(k){return PAR(k)!==aMeta(k)[4]}).length;return n?pl(n,"Wert","Werte")+(ch?', '+ch+' geändert':''):''}
+function aGrpRevTxt(rk){if(!rk.length)return "";var rev=dvGet("rev")||{},n=rk.filter(function(k){return rev[k]&&rev[k].ok}).length;return n+" von "+rk.length+" geprüft"}
+function aRefresh(){
+  app.querySelectorAll("[data-areset]").forEach(function(b){var a=aMeta(b.dataset.areset);if(a&&!b.closest("[data-chgbody]"))b.hidden=PAR(a[1])===a[4]});
+  A_TABS.forEach(function(t){var st=aTabStat(t),el=app.querySelectorAll('[data-badge="tab_'+t.id+'"]');el.forEach(function(e){e.textContent=st});app.querySelectorAll('[data-tabreset="'+t.id+'"]').forEach(function(b){b.hidden=st==="Alle Werte auf Standard"})});
+  PH_CL.forEach(function(c,ci){app.querySelectorAll('[data-phsum="'+c[0]+'"]').forEach(function(e){e.textContent=phSumTxt(c)});app.querySelectorAll('[data-phprev="'+ci+'"]').forEach(function(e){e.textContent=phPrevTxt(ci)})});
+  app.querySelectorAll("details.agrp[data-gk]").forEach(function(g){var st=g.querySelector("[data-gstat]");if(st)st.textContent=aGrpStat(g.dataset.gk.split(",").filter(Boolean));
+    var rk=(g.dataset.grk||"").split(",").filter(Boolean),re=g.querySelector("[data-grev]");if(re)re.textContent=aGrpRevTxt(rk);
+    var bt=g.querySelector("[data-grprev]");if(bt&&rk.length){var rev=dvGet("rev")||{};bt.textContent=rk.every(function(k){return rev[k]&&rev[k].ok})?"Prüfung der Gruppe zurücknehmen":"Alle Werte der Gruppe als geprüft markieren"}
+    var rb=g.querySelector("[data-grpreset]");if(rb)rb.hidden=!g.dataset.gk.split(",").filter(Boolean).some(function(k){var a=aMeta(k);return a&&PAR(k)!==a[4]})});
+  app.querySelectorAll("details.achg").forEach(function(d){var sc=d.dataset.scope,n=aChgItems(sc).length,c=d.querySelector("[data-chgn]"),bd=d.querySelector("[data-chgbody]");if(c)c.textContent=n?pl(n,"Wert","Werte"):"keine";if(bd)bd.innerHTML=aChgBody(sc)})}
+function aResetKeys(keys){
+  var P0=Object.assign({},S.par||{}),n=0;
+  keys.forEach(function(k){var a=aMeta(k);if(!a)return;if(!cfgCan()&&ASEC[k]!=="ind")return;if(k in P0){delete P0[k];n++}});
+  if(!n)return 0;
+  dvSet("par",P0);applyZoneBounds();applyIllness();persist();
+  keys.forEach(function(k){app.querySelectorAll('[data-assume="'+k+'"]').forEach(function(i){i.value=PAR(k)})});
+  aRefresh();return n}
+document.addEventListener("click",function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest("[data-areset],[data-tabreset],[data-grpreset],[data-grprev]"):null;if(!b||b.closest("#cfmOv"))return;
+  var msg=document.getElementById("devMsg"),n=0,g=b.closest("details.agrp");
+  if(b.dataset.areset!=null&&b.dataset.areset!==""){n=aResetKeys([b.dataset.areset]);if(msg)msg.textContent=n?"Auf Standard gesetzt.":""}
+  else if(b.dataset.tabreset){var t=A_TABS.filter(function(x){return x.id===b.dataset.tabreset})[0];if(t){n=aResetKeys(aTabKeys(t));if(msg)msg.textContent=n?pl(n,"Wert","Werte")+" auf Standard gesetzt.":""}}
+  else if(b.hasAttribute("data-grpreset")&&g){n=aResetKeys((g.dataset.gk||"").split(",").filter(Boolean));if(msg)msg.textContent=n?pl(n,"Wert","Werte")+" auf Standard gesetzt.":""}
+  else if(b.hasAttribute("data-grprev")&&g){
+    var rk=(g.dataset.grk||"").split(",").filter(Boolean),rev=dvGet("rev")||{},all=rk.every(function(k){return rev[k]&&rev[k].ok}),note=g.querySelector("[data-grpnote]"),nv=note?note.value.trim():"";
+    rk.forEach(function(k){var c=app.querySelector('[data-rev="'+k+'"]');if(c&&c.checked===all){c.checked=!all;c.dispatchEvent(new Event("change",{bubbles:true}))}
+      if(!all&&nv){var ni=app.querySelector('[data-revnote="'+k+'"]');if(ni){ni.value=nv;ni.dispatchEvent(new Event("change",{bubbles:true}))}}});
+    aRefresh();if(msg)msg.textContent=all?"Prüfung zurückgenommen.":"Gruppe als geprüft markiert."}});
 function assumeRow(a,noRev){
   var ch=PAR(a[1])!==a[4],cv=PAR(a[1]),ctl;
   if(a[9])ctl='<select data-assume="'+a[1]+'">'+a[9].map(function(o){return '<option value="'+o[0]+'"'+(+o[0]===cv?' selected':'')+'>'+esc(o[1])+'</option>'}).join("")+'</select>';
   else ctl='<input type="number" data-assume="'+a[1]+'" min="'+a[5]+'" max="'+a[6]+'" step="'+a[7]+'" value="'+cv+'">';
-  return '<div class="aRow"><label>'+esc(a[2])+(a[3]?' ('+esc(a[3])+')':'')+ctl+'</label><div class="meta"><span data-badge="'+a[1]+'">'+assumeBadge(a,ch)+'</span> · Quelle oder Status: '+esc(a[8])+'</div>'+(noRev?'':revBox("a:"+a[1]))+'</div>'}
+  return '<div class="aRow"><label>'+esc(a[2])+(a[3]?' ('+esc(a[3])+')':'')+ctl+'</label><div class="meta"><span data-badge="'+a[1]+'">'+assumeBadge(a,ch)+'</span> · Quelle oder Status: '+esc(a[8])+'</div><div class="row"><button type="button" class="btn small ghost" data-areset="'+a[1]+'"'+(ch?'':' hidden')+'>Auf Standard</button></div>'+(noRev?'':revBox("a:"+a[1]))+'</div>'}
 function injMatrixHtml(){
   return '<div class="grp"><strong>Verletzung: Welche Einheiten werden ersetzt?</strong><div class="meta">Angehakt heißt: Diese Art belastet die Region und wird durch Ersatztraining ersetzt. Kraft und EGÜ entfallen dann.</div><div style="overflow-x:auto"><table class="imx"><tr><th></th>'+MODES.map(function(m){return '<th>'+m[1]+'</th>'}).join("")+'</tr>'+
    Object.keys(INJ).map(function(r){return '<tr><td>'+esc(INJ[r].n)+'</td>'+MODES.map(function(m){return '<td><input type="checkbox" data-injbad="'+r+'|'+m[0]+'"'+(injBad(r).indexOf(m[0])>=0?' checked':'')+' aria-label="'+esc(INJ[r].n+": "+m[1])+'"></td>'}).join("")+'</tr>'}).join("")+'</table></div>'+revBox("inj")+'</div>'}
 function assumeHtml(){
   var groups=[],gm={};ASSUME.forEach(function(a){if(!gm[a[0]]){gm[a[0]]=[];groups.push(a[0])}gm[a[0]].push(a)});
-  var rev=dvGet("rev")||{},n=ASSUME.filter(function(a){return PH_KEYS.indexOf(a[1])<0&&rev["a:"+a[1]]&&rev["a:"+a[1]].ok}).length+(rev["a:phTab"]&&rev["a:phTab"].ok?1:0)+(rev.inj&&rev.inj.ok?1:0);
-  return '<details class="fold card" id="devA" data-k="devA"'+(foldOpen2("devA",true)?' open':'')+'><summary><h2>Annahmen</h2><span class="meta" id="devASum">'+n+' von '+(ASSUME.length-PH_KEYS.length+2)+' geprüft</span></summary><div class="foldbody">'+aFltHtml()+'<div class="meta">Hier lassen sich alle Annahmen der App überarbeiten.'+(SES?' Die Werte gelten nur für deinen eigenen Plan. Die Annahmen von Sportlern bearbeitest du in der Trainer-Ansicht (Sportler, Annahmen) oder im Adminbereich. Der Haken „fachlich geprüft“ gilt für den ganzen Verein.':' Die Werte gelten nur auf diesem Gerät.')+' Werte der Plan-Kategorien wirken erst nach der nächsten Neuberechnung des Plans, alle anderen sofort. Markiere eine Annahme als geprüft und notiere, wer sie bestätigt hat.</div><div class="row"><button class="btn small ghost danger" type="button" id="devReset">Alle Annahmen auf Standard zurücksetzen</button></div>'+presHtml()+
+  var rev=dvGet("rev")||{},n=aRevCount(rev);
+  return '<details class="fold card" id="devA" data-k="devA"'+(foldOpen2("devA",true)?' open':'')+'><summary><h2>Annahmen</h2><span class="meta" id="devASum">'+n+' von '+aRevTotal()+' geprüft</span></summary><div class="foldbody">'+aFltHtml()+aChgHtml("all","dev")+'<div class="meta">Hier lassen sich alle Annahmen der App überarbeiten.'+(SES?' Die Werte gelten nur für deinen eigenen Plan. Die Annahmen von Sportlern bearbeitest du in der Trainer-Ansicht (Sportler, Annahmen) oder im Adminbereich. Der Haken „fachlich geprüft“ gilt für den ganzen Verein.':' Die Werte gelten nur auf diesem Gerät.')+' Werte der Plan-Kategorien wirken erst nach der nächsten Neuberechnung des Plans, alle anderen sofort. Markiere eine Annahme als geprüft und notiere, wer sie bestätigt hat.</div><div class="row"><button class="btn small ghost danger" type="button" id="devReset">Alle Annahmen auf Standard zurücksetzen</button></div>'+presHtml()+
    assumeSecHtml(false)+injMatrixHtml()+(SES?cfgCopyHtml():'')+
    '<div class="row"><button class="btn small" type="button" id="devCopy">Annahmen als Text kopieren</button></div><div class="meta" id="devMsg" role="status"></div></div></details>'}
 function daysPickHtml(p,c){
@@ -5592,8 +5652,15 @@ function daysPickBind(p){
 function aSecOf(a){return ASEC[a[1]]||"alg"}
 /* Gliederung: erst individuelle Annahmen, dann die weiteren nach Allgemein, rudern, Ausdauer, Kraft, Hybrid. Die bisherigen Unterkategorien bleiben. */
 function aGroupsHtml(list,noRev){
-  var groups=[],gm={};list.forEach(function(a){if(!gm[a[0]]){gm[a[0]]=[];groups.push(a[0])}gm[a[0]].push(a)});
-  return groups.map(function(g){var inner=gm[g].map(function(a){return PH_KEYS.indexOf(a[1])>=0?"":assumeRow(a,noRev)}).join("");if(gm[g].some(function(a){return PH_KEYS.indexOf(a[1])>=0}))inner=phTabHtml(noRev)+inner;return aGrp(g,inner,gm[g])}).join("")}
+  var groups=[],gm={},have={};list.forEach(function(a){have[a[1]]=1;if(!gm[a[0]]){gm[a[0]]=[];groups.push(a[0])}gm[a[0]].push(a)});
+  return groups.map(function(g){
+    var tabs=A_TABS.filter(function(t){return t.grp===g&&aTabKeys(t).every(function(k){return have[k]})}),rows=[],imp=[],more=[],rk=[];
+    gm[g].forEach(function(a){if(TAB_KEYS.indexOf(a[1])>=0)return;(A_IMP.indexOf(a[1])>=0?imp:more).push(assumeRow(a,noRev));rk.push("a:"+a[1])});
+    tabs.forEach(function(t){(t.imp?imp:more).unshift(aTabHtml(t,noRev));rk.push("a:tab_"+t.id)});
+    var inner=imp.join(""),nm=more.length;
+    if(nm)inner+=imp.length?'<details class="amore"><summary class="meta">Weitere Werte ('+nm+')</summary>'+more.join("")+'</details>':more.join("");
+    if(!inner)inner='<div class="meta">Diese Werte stehen in einer Tabelle bei einer anderen Gruppe (Suche: Zonengrenzen).</div>';
+    return aGrp(g,inner,gm[g],noRev?[]:rk)}).join("")}
 function assumeSecHtml(indOnly,noRev){
   var ind=ASSUME.filter(function(a){return aSecOf(a)==="ind"});
   var h='<div class="phase" style="margin-top:6px">Individuelle Annahmen</div><div class="meta">Persönliche Werte. Jeder kann sie für den eigenen Plan ändern, auch ohne Trainer-Modus.</div>'+aGroupsHtml(ind,indOnly||noRev);
@@ -5603,19 +5670,21 @@ function assumeSecHtml(indOnly,noRev){
     var L=ASSUME.filter(function(a){return aSecOf(a)===sec});if(!L.length)return;
     h+='<div class="phase" style="margin-top:8px">'+esc(ASEC_NAMES[sec])+'</div>'+aGroupsHtml(L,!!noRev)});
   return h}
-function aGrp(g,inner,list){var n=list?list.length:0,ch=list?list.filter(function(a){return PAR(a[1])!==a[4]}).length:0;
-  return '<details class="agrp" data-gn="'+esc(g)+'"><summary><strong>'+esc(g)+'</strong> <span class="meta" data-gstat>'+(n?pl(n,"Wert","Werte")+(ch?', '+ch+' geändert':''):'')+'</span> <span class="meta" data-gcnt></span></summary>'+(/^Plan:/.test(g)?'<div class="meta">Wirkt erst nach „Ab nächster Woche neu berechnen“ bzw. nach neuer Planerstellung.</div>':'')+inner+'</details>'}
-function aFltHtml(){return '<div class="aflt"><label>Annahmen durchsuchen (Name, Kategorie, Quelle)<input type="search" data-aq placeholder="z. B. Alter, Entlastung, Kraft, Phase 3" autocomplete="off"></label><label class="dchk"><input type="checkbox" data-ach>nur geänderte Werte</label></div><div class="meta" data-anone hidden>Keine Annahme passt zum Filter.</div>'}
+function aGrp(g,inner,list,rk){var keys=list?list.map(function(a){return a[1]}):[],n=keys.length;rk=rk||[];
+  var eff=/^Plan:|^Alter/.test(g)?'Wirkt auf den Plan erst nach „Ab nächster Woche neu berechnen“ bzw. nach neuer Planerstellung.':'Wirkt sofort.';
+  var tools='<div class="gtools"><button type="button" class="btn small ghost danger" data-grpreset hidden>Gruppe auf Standard</button>'+(rk.length?'<button type="button" class="btn small ghost" data-grprev>Alle Werte der Gruppe als geprüft markieren</button><input type="text" data-grpnote placeholder="Gemeinsame Prüfnotiz (optional)" aria-label="Gemeinsame Prüfnotiz">':'')+'</div>';
+  return '<details class="agrp" data-gn="'+esc(g)+'" data-gk="'+keys.join(",")+'" data-grk="'+rk.join(",")+'"><summary><strong>'+esc(g)+'</strong> <span class="meta" data-gstat>'+aGrpStat(keys)+'</span> <span class="meta" data-grev>'+aGrpRevTxt(rk)+'</span> <span class="meta" data-gcnt></span></summary><div class="meta">'+eff+'</div>'+tools+inner+'</details>'}
+function aFltHtml(noRev){return '<div class="aflt"><label>Annahmen durchsuchen (Name, Kategorie, Quelle)<input type="search" data-aq placeholder="z. B. Alter, Entlastung, Kraft, Phase 3" autocomplete="off"></label><label class="dchk"><input type="checkbox" data-ach>nur geänderte Werte</label>'+(noRev?'':'<label class="dchk"><input type="checkbox" data-anr>nur nicht geprüfte Werte</label>')+'</div><div class="meta" data-anone hidden>Keine Annahme passt zum Filter.</div>'}
 function aNorm(t){return String(t==null?"":t).toLowerCase().replace(/ä/g,"a").replace(/ö/g,"o").replace(/ü/g,"u").replace(/ß/g,"ss")}
 function aFilter(box){
-  var qs=aNorm(box.querySelector("[data-aq]").value).split(/[^a-z0-9%]+/).filter(Boolean),q=qs.length>0,ch=box.querySelector("[data-ach]").checked,any=false;
+  var qs=aNorm(box.querySelector("[data-aq]").value).split(/[^a-z0-9%]+/).filter(Boolean),q=qs.length>0,ch=box.querySelector("[data-ach]").checked,nrb=box.querySelector("[data-anr]"),nr=!!(nrb&&nrb.checked),any=false;
   box.querySelectorAll("details.agrp").forEach(function(g){var v=0,n=0,gname=aNorm(g.dataset.gn||"");
-    g.querySelectorAll(".aRow").forEach(function(r){n++;var t=aNorm(r.textContent)+" "+gname,b=r.querySelector("[data-badge]"),isCh=!!(b&&/geändert/.test(b.textContent)),ok=qs.every(function(w){return t.indexOf(w)>=0})&&(!ch||isCh);r.hidden=!ok;if(ok)v++});
-    g.hidden=!v;if(v)any=true;if(q||ch)g.open=true;
-    var c=g.querySelector("[data-gcnt]");if(c)c.textContent=(q||ch)?v+' von '+n:''});
+    g.querySelectorAll(".aRow").forEach(function(r){n++;var t=aNorm(r.textContent)+" "+gname,b=r.querySelector("[data-badge]"),isCh=!!(b&&/geändert/.test(b.textContent)),rc=r.querySelector("[data-rev]"),ok=qs.every(function(w){return t.indexOf(w)>=0})&&(!ch||isCh)&&(!nr||(!!rc&&!rc.checked));r.hidden=!ok;if(ok)v++});
+    g.hidden=!v;if(v)any=true;if(q||ch||nr)g.open=true;g.querySelectorAll("details.amore").forEach(function(d){if(q||ch||nr)d.open=!!d.querySelector(".aRow:not([hidden])")});
+    var c=g.querySelector("[data-gcnt]");if(c)c.textContent=(q||ch||nr)?v+' von '+n:''});
   var no=box.querySelector("[data-anone]");if(no)no.hidden=any}
-document.addEventListener("input",function(ev){var t=ev.target;if(t&&t.matches&&t.matches("[data-aq],[data-ach]")){var b=t.closest(".foldbody,#myA");if(b)aFilter(b)}});
-document.addEventListener("change",function(ev){var t=ev.target;if(t&&t.matches&&t.matches("[data-ach]")){var b=t.closest(".foldbody,#myA");if(b)aFilter(b)}});
+document.addEventListener("input",function(ev){var t=ev.target;if(t&&t.matches&&t.matches("[data-aq],[data-ach],[data-anr]")){var b=t.closest(".foldbody,#myA");if(b)aFilter(b)}});
+document.addEventListener("change",function(ev){var t=ev.target;if(t&&t.matches&&t.matches("[data-ach],[data-anr],[data-rev]")){var b=t.closest(".foldbody,#myA");if(b){aFilter(b);if(t.matches("[data-rev]"))aRefresh()}}});
 function assumeText(){
   var rev=dvGet("rev")||{},L=["Annahmen der Rudertrainer-App"+(mem.coach?" für "+mem.coach.name:""),"Stand: "+fmtDateL(new Date()),""],g="";
   ASSUME.forEach(function(a){if(a[0]!==g){g=a[0];L.push("");L.push(g)}var r=rev["a:"+a[1]]||{};L.push("- "+a[2]+": "+PAR(a[1])+" "+a[3]+(PAR(a[1])!==a[4]?" (Standard "+a[4]+")":"")+" | Quelle oder Status: "+a[8]+" | "+(r.ok?"geprüft":"nicht geprüft")+(r.note?" ("+r.note+")":""))});
@@ -5652,7 +5721,7 @@ function devToggleHtml(){if(!devAllowed())return "";return '<div class="card" id
 function bindAssumeRows(){app.querySelectorAll("[data-assume]").forEach(function(inp){inp.onchange=function(){var m=assumeChange(inp),e=document.getElementById("devMsg");if(e)e.textContent=m||""}})}
 function myAssumeHtml(){
   var ind=ASSUME.filter(function(a){return aSecOf(a)==="ind"}),ch=ind.filter(function(a){return PAR(a[1])!==a[4]}).length;
-  return '<div class="card" id="myA"><div class="row between"><h2>Meine Annahmen</h2><span class="meta">'+pl(ind.length,"Wert","Werte")+(ch?', '+ch+' geändert':'')+'</span></div>'+aFltHtml()+
+  return '<div class="card" id="myA"><div class="row between"><h2>Meine Annahmen</h2><span class="meta">'+pl(ind.length,"Wert","Werte")+(ch?', '+ch+' geändert':'')+'</span></div>'+aFltHtml(true)+aChgHtml("ind","my")+
    '<div class="meta">Diese Werte gelten nur für deinen eigenen Plan. Änderungen an Plan-Werten wirken nach „Ab nächster Woche neu berechnen“ oder nach neuer Planerstellung.</div>'+aGroupsHtml(ind,true)+
    '<div class="row"><button class="btn small ghost danger" type="button" id="myAReset">Meine Annahmen auf Standard</button></div><div class="meta" id="devMsg" role="status"></div></div>'}
 function bindMyAssume(){
@@ -5664,7 +5733,7 @@ function aGrpPlaceholder(){}
 function bindDev(){
   var on=document.getElementById("devOn");if(!on)return;
   on.onchange=function(){S.dev.on=on.checked;persist();rerender()};
-  function sumA(){var el=document.getElementById("devASum");if(!el)return;var rev=dvGet("rev")||{},n=ASSUME.filter(function(a){return PH_KEYS.indexOf(a[1])<0&&rev["a:"+a[1]]&&rev["a:"+a[1]].ok}).length+(rev["a:phTab"]&&rev["a:phTab"].ok?1:0)+(rev.inj&&rev.inj.ok?1:0);el.textContent=n+" von "+(ASSUME.length-PH_KEYS.length+2)+" geprüft"}
+  function sumA(){var el=document.getElementById("devASum");if(!el)return;var rev=dvGet("rev")||{},n=aRevCount(rev);el.textContent=n+" von "+aRevTotal()+" geprüft";aRefresh()}
   function sumP(){var el=document.getElementById("devPSum");if(!el)return;var keys=Object.keys(PRAISE_DEF),rev=dvGet("rev")||{},n=keys.filter(function(k){return rev["p:"+k]&&rev["p:"+k].ok}).length,f=0;keys.forEach(function(k){PT(k).forEach(function(t){if(lintText(t).length)f++})});el.textContent=n+" von "+keys.length+" gegengelesen, "+f+" Hinweise"}
   bindAssumeRows();
   bindCfgCopy();bindPres();
@@ -6577,7 +6646,7 @@ function assumeChange(inp){
   var P0=Object.assign({},S.par||{});if(v===a[4])delete P0[a[1]];else P0[a[1]]=v;dvSet("par",P0);
   applyZoneBounds();applyIllness();persist();
   var b=app.querySelector('[data-badge="'+a[1]+'"]');if(b)b.textContent=assumeBadge(a,v!==a[4]);
-  if(PH_KEYS.indexOf(a[1])>=0)phTabUpd();
+  aRefresh();
   return msg}
 function cfgCopyHtml(){
   var me=SRV.me();if(!me)return "";
@@ -6649,7 +6718,7 @@ function cfgCardHtml(){
   ASSUME.forEach(function(a){if(!gm[a[0]]){gm[a[0]]=[];gs.push(a[0])}gm[a[0]].push(a)});
   return '<details class="fold card" id="cfgA" data-k="cfgA"'+(foldOpen2("cfgA",false)?' open':'')+'><summary><h2>Annahmen für '+esc(c.name)+'</h2><span class="meta" id="cfgSum">'+(n?pl(n,"Wert","Werte")+' geändert':'alle auf Standard')+'</span></summary><div class="foldbody">'+
    '<div class="meta">Diese Werte gelten nur für den Plan von '+esc(c.name)+'. Die individuellen Annahmen kann auch '+esc(c.name)+' selbst unter „Meine Annahmen“ ändern, die weiteren nur du. Jede Änderung steht im Änderungsprotokoll. Werte der Plan-Kategorien wirken erst nach „Ab nächster Woche neu berechnen“, alle anderen sofort.</div><div class="row"><button class="btn small ghost danger" type="button" id="cfgReset">Alle Annahmen auf Standard zurücksetzen</button></div>'+presHtml()+
-   aFltHtml()+assumeSecHtml(false,true)+
+   aFltHtml(true)+assumeSecHtml(false,true)+
    '<div class="err" id="cfgErr" role="alert"></div>'+cfgCopyHtml()+
    '<div class="row"><button class="btn small" type="button" id="cfgText">Annahmen als Text kopieren</button></div></div></details>'}
 function bindCfg(){
