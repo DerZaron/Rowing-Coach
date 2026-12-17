@@ -1,5 +1,5 @@
 /* Offline-Betrieb. Bei jeder neuen Version der App die Nummer erhöhen. */
-const CACHE="ruder-trainer-6.0";
+const CACHE="ruder-trainer-6.2";
 const FILES=["./","index.html","manifest.webmanifest","icon-180.png","icon-192.png","icon-512.png"];
 const XLSX="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js";
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(async c=>{
