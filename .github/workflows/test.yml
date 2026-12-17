@@ -1,0 +1,21 @@
+name: Test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Playwright und Chromium installieren
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+      - name: Test ausführen
+        run: python tests/test_app.py
