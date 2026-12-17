@@ -5542,7 +5542,6 @@ var MODES=[["wasser","Boot"],["ergo","Ergo"],["rad","Rad"],["lauf","Laufen"],["k
 function devAllowed(){var me=SRV.me();return !me||SRV.isTrainer(me.id)}
 function devOn(){return !!(S.dev&&S.dev.on&&devAllowed())}
 function injBad(r){var io=dvGet("inj"),o=io&&io[r];return o||(INJ[r]||INJ.sonst).bad}
-function revBox(key){var r=((dvGet("rev")||{})[key])||{};return '<label class="dchk"><input type="checkbox" data-rev="'+key+'"'+(r.ok?' checked':'')+'>fachlich geprüft</label><input type="text" data-revnote="'+key+'" placeholder="Prüfnotiz (zum Beispiel Name und Datum)" value="'+esc(r.note||"")+'">'}
 function assumeDef(a){return a[9]?(a[9].filter(function(o){return +o[0]===a[4]})[0]||[0,a[4]])[1]:a[4]+(a[3]?" "+a[3]:"")}
 function assumeBadge(a,ch){return "Standard: "+assumeDef(a)+(ch?" · geändert":"")}
 var PH_CL=[["s","Sprint"],["n","Normal"],["l","Lang"],["m","Marathon"]];
@@ -5573,8 +5572,6 @@ function aMeta(k){return ASSUME.filter(function(a){return a[1]===k})[0]}
 function aTabKeys(t){var k=[];t.rows.forEach(function(r){r[1].forEach(function(x){if(x)k.push(x)})});(t.ex||[]).forEach(function(e){k.push(e[1])});return k}
 var TAB_KEYS=[].concat.apply([],A_TABS.map(aTabKeys));
 function aTabStat(t){var K=aTabKeys(t),c=K.filter(function(k){return PAR(k)!==aMeta(k)[4]}).length;return c?c+' von '+K.length+' Werten geändert':'Alle Werte auf Standard'}
-function aRevCount(rev){var n=ASSUME.filter(function(a){return TAB_KEYS.indexOf(a[1])<0&&rev["a:"+a[1]]&&rev["a:"+a[1]].ok}).length;A_TABS.forEach(function(t){if(rev["a:tab_"+t.id]&&rev["a:tab_"+t.id].ok)n++});return n+(rev.inj&&rev.inj.ok?1:0)}
-function aRevTotal(){return ASSUME.length-TAB_KEYS.length+A_TABS.length+1}
 function phPrevTxt(ci){var lim=[PAR("phSprintMax"),PAR("phNormMax")+0,PAR("phLongMax")],d=[lim[0],lim[0]+1,lim[1]+1,lim[2]+1][ci],l=allocPhases(40,d),n={P1:0,P2:0,P3:0,P4:0,P5:0};l.forEach(function(x){n[x]++});return n.P1+"/"+n.P2+"/"+n.P3+"/"+n.P4+" + "+n.P5}
 function phSumTxt(c){var t=0;[1,2,3,4].forEach(function(i){t+=PAR("w"+c[0]+"P"+i)});return (Math.round(t*10)/10)+" %"}
 function aCell(k){if(!k)return '<td></td>';var a=aMeta(k);return '<td><input type="number" data-assume="'+k+'" min="'+a[5]+'" max="'+a[6]+'" step="'+a[7]+'" value="'+PAR(k)+'" aria-label="'+esc(a[2])+'" inputmode="decimal"></td>'}
@@ -5587,7 +5584,7 @@ function aTabHtml(t,noRev){
    (ph?'<div class="meta">Zeile „40 Wochen“: Vorschau der Wochen je Phase 1/2/3/4 plus Tapering bei 40 Wochen bis zur Zielregatta.</div>':'')+
    (t.ex?'<div class="grid">'+t.ex.map(function(e){var a=aMeta(e[1]);return '<label>'+esc(e[0])+'<input type="number" data-assume="'+e[1]+'" min="'+a[5]+'" max="'+a[6]+'" step="'+a[7]+'" value="'+PAR(e[1])+'"></label>'}).join("")+'</div>':'')+
    '<div class="meta">'+(t.exNote?esc(t.exNote)+' ':'')+'<span data-badge="tab_'+t.id+'">'+aTabStat(t)+'</span> · Quelle oder Status: '+esc(t.src)+'</div>'+
-   '<div class="row"><button class="btn small ghost danger" type="button" data-tabreset="'+t.id+'"'+(aTabStat(t)==="Alle Werte auf Standard"?' hidden':'')+'>Tabelle auf Standard</button></div>'+(noRev?'':revBox("a:tab_"+t.id))+'</div>'}
+   '<div class="row"><button class="btn small ghost danger" type="button" data-tabreset="'+t.id+'"'+(aTabStat(t)==="Alle Werte auf Standard"?' hidden':'')+'>Tabelle auf Standard</button></div>'+'</div>'}
 function aChgItems(scope){return ASSUME.filter(function(a){return PAR(a[1])!==a[4]&&(scope==="all"||ASEC[a[1]]==="ind")})}
 function aChgBody(scope){var L=aChgItems(scope);if(!L.length)return '<div class="meta">Alle Werte stehen auf Standard.</div>';
   return L.map(function(a){return '<div class="chgrow"><div><strong>'+esc(a[2])+'</strong><div class="meta">'+esc(a[0])+' · aktuell '+PAR(a[1])+(a[3]?' '+esc(a[3]):'')+', Standard '+a[4]+(a[3]?' '+esc(a[3]):'')+'</div></div><button type="button" class="btn small ghost" data-areset="'+a[1]+'">Auf Standard</button></div>'}).join("")}
@@ -5618,14 +5615,13 @@ function assumeRow(a,noRev){
   var ch=PAR(a[1])!==a[4],cv=PAR(a[1]),ctl;
   if(a[9])ctl='<select data-assume="'+a[1]+'">'+a[9].map(function(o){return '<option value="'+o[0]+'"'+(+o[0]===cv?' selected':'')+'>'+esc(o[1])+'</option>'}).join("")+'</select>';
   else ctl='<input type="number" data-assume="'+a[1]+'" min="'+a[5]+'" max="'+a[6]+'" step="'+a[7]+'" value="'+cv+'">';
-  return '<div class="aRow"><label>'+esc(a[2])+(a[3]?' ('+esc(a[3])+')':'')+ctl+'</label><div class="meta"><span data-badge="'+a[1]+'">'+assumeBadge(a,ch)+'</span> · Quelle oder Status: '+esc(a[8])+'</div><div class="row"><button type="button" class="btn small ghost" data-areset="'+a[1]+'"'+(ch?'':' hidden')+'>Auf Standard</button></div>'+(noRev?'':revBox("a:"+a[1]))+'</div>'}
+  return '<div class="aRow"><label>'+esc(a[2])+(a[3]?' ('+esc(a[3])+')':'')+ctl+'</label><div class="meta"><span data-badge="'+a[1]+'">'+assumeBadge(a,ch)+'</span> · Quelle oder Status: '+esc(a[8])+'</div><div class="row"><button type="button" class="btn small ghost" data-areset="'+a[1]+'"'+(ch?'':' hidden')+'>Auf Standard</button></div>'+'</div>'}
 function injMatrixHtml(){
   return '<div class="grp"><strong>Verletzung: Welche Einheiten werden ersetzt?</strong><div class="meta">Angehakt heißt: Diese Art belastet die Region und wird durch Ersatztraining ersetzt. Kraft und EGÜ entfallen dann.</div><div style="overflow-x:auto"><table class="imx"><tr><th></th>'+MODES.map(function(m){return '<th>'+m[1]+'</th>'}).join("")+'</tr>'+
-   Object.keys(INJ).map(function(r){return '<tr><td>'+esc(INJ[r].n)+'</td>'+MODES.map(function(m){return '<td><input type="checkbox" data-injbad="'+r+'|'+m[0]+'"'+(injBad(r).indexOf(m[0])>=0?' checked':'')+' aria-label="'+esc(INJ[r].n+": "+m[1])+'"></td>'}).join("")+'</tr>'}).join("")+'</table></div>'+revBox("inj")+'</div>'}
+   Object.keys(INJ).map(function(r){return '<tr><td>'+esc(INJ[r].n)+'</td>'+MODES.map(function(m){return '<td><input type="checkbox" data-injbad="'+r+'|'+m[0]+'"'+(injBad(r).indexOf(m[0])>=0?' checked':'')+' aria-label="'+esc(INJ[r].n+": "+m[1])+'"></td>'}).join("")+'</tr>'}).join("")+'</table></div>'+'</div>'}
 function assumeHtml(){
   var groups=[],gm={};ASSUME.forEach(function(a){if(!gm[a[0]]){gm[a[0]]=[];groups.push(a[0])}gm[a[0]].push(a)});
-  var rev=dvGet("rev")||{},n=aRevCount(rev);
-  return '<details class="fold card" id="devA" data-k="devA"'+(foldOpen2("devA",true)?' open':'')+'><summary><h2>Annahmen</h2><span class="meta" id="devASum">'+n+' von '+aRevTotal()+' geprüft</span></summary><div class="foldbody">'+aFltHtml()+aChgHtml("all","dev")+'<div class="meta">Hier lassen sich alle Annahmen der App überarbeiten.'+(SES?' Die Werte gelten nur für deinen eigenen Plan. Die Annahmen von Sportlern bearbeitest du in der Trainer-Ansicht (Sportler, Annahmen) oder im Adminbereich. Der Haken „fachlich geprüft“ gilt für den ganzen Verein.':' Die Werte gelten nur auf diesem Gerät.')+' Werte der Plan-Kategorien wirken erst nach der nächsten Neuberechnung des Plans, alle anderen sofort. Markiere eine Annahme als geprüft und notiere, wer sie bestätigt hat.</div><div class="row"><button class="btn small ghost danger" type="button" id="devReset">Alle Annahmen auf Standard zurücksetzen</button></div>'+presHtml()+
+  return '<details class="fold card" id="devA" data-k="devA"'+(foldOpen2("devA",true)?' open':'')+'><summary><h2>Annahmen</h2></summary><div class="foldbody">'+aFltHtml()+aChgHtml("all","dev")+'<div class="meta">Hier lassen sich alle Annahmen der App überarbeiten.'+(SES?' Die Werte gelten nur für deinen eigenen Plan. Die Annahmen von Sportlern bearbeitest du in der Trainer-Ansicht (Sportler, Annahmen) oder im Adminbereich.':' Die Werte gelten nur auf diesem Gerät.')+' Werte der Plan-Kategorien wirken erst nach der nächsten Neuberechnung des Plans, alle anderen sofort.</div><div class="row"><button class="btn small ghost danger" type="button" id="devReset">Alle Annahmen auf Standard zurücksetzen</button></div>'+presHtml()+
    assumeSecHtml(false)+injMatrixHtml()+(SES?cfgCopyHtml():'')+
    '<div class="row"><button class="btn small" type="button" id="devCopy">Annahmen als Text kopieren</button></div><div class="meta" id="devMsg" role="status"></div></div></details>'}
 function daysPickHtml(p,c){
@@ -5676,12 +5672,11 @@ function aFilter(box){
     var c=g.querySelector("[data-gcnt]");if(c)c.textContent=(q||ch)?v+' von '+n:''});
   var no=box.querySelector("[data-anone]");if(no)no.hidden=any}
 document.addEventListener("input",function(ev){var t=ev.target;if(t&&t.matches&&t.matches("[data-aq],[data-ach]")){var b=t.closest(".foldbody,#myA");if(b)aFilter(b)}});
-document.addEventListener("change",function(ev){var t=ev.target;if(t&&t.matches&&t.matches("[data-ach],[data-rev]")){var b=t.closest(".foldbody,#myA");if(b){aFilter(b);if(t.matches("[data-rev]"))aRefresh()}}});
+document.addEventListener("change",function(ev){var t=ev.target;if(t&&t.matches&&t.matches("[data-ach]")){var b=t.closest(".foldbody,#myA");if(b)aFilter(b)}});
 function assumeText(){
-  var rev=dvGet("rev")||{},L=["Annahmen der Rudertrainer-App"+(mem.coach?" für "+mem.coach.name:""),"Stand: "+fmtDateL(new Date()),""],g="";
-  ASSUME.forEach(function(a){if(a[0]!==g){g=a[0];L.push("");L.push(g)}var r=rev["a:"+a[1]]||{};L.push("- "+a[2]+": "+PAR(a[1])+" "+a[3]+(PAR(a[1])!==a[4]?" (Standard "+a[4]+")":"")+" | Quelle oder Status: "+a[8]+" | "+(r.ok?"geprüft":"nicht geprüft")+(r.note?" ("+r.note+")":""))});
+  var L=["Annahmen der Rudertrainer-App"+(mem.coach?" für "+mem.coach.name:""),"Stand: "+fmtDateL(new Date()),""],g="";
+  ASSUME.forEach(function(a){if(a[0]!==g){g=a[0];L.push("");L.push(g)}L.push("- "+a[2]+": "+PAR(a[1])+" "+a[3]+(PAR(a[1])!==a[4]?" (Standard "+a[4]+")":"")+" | Quelle oder Status: "+a[8]+"")});
   L.push("");L.push("Verletzung: Einheiten, die ersetzt werden");Object.keys(INJ).forEach(function(k){L.push("- "+INJ[k].n+": "+injBad(k).map(function(m){return (MODES.filter(function(x){return x[0]===m})[0]||[0,m])[1]}).join(", "))});
-  var ri=rev.inj||{};L.push("  "+(ri.ok?"geprüft":"nicht geprüft")+(ri.note?" ("+ri.note+")":""));
   L.push("");L.push("Richtsplits je Zone (Median aus fünf Online-Quellen und einer Leistungsrechnung): siehe Reiter Check, Quellen: "+SRC.map(function(q){return q.n}).join(", "));
   return L.join("\n")}
 function PTfor(uid,k){var prev=mem.praiseUser;mem.praiseUser=uid;try{return PT(k)}finally{mem.praiseUser=prev}}
@@ -5699,13 +5694,13 @@ function praisePersonalHtml(){
      '<textarea rows="5" data-pptext="'+l.other+'">'+esc(PTfor(l.other,k0).join("\n"))+'</textarea><div class="err" data-pplint="'+l.other+'">'+lintHtml(PTfor(l.other,k0))+'</div>'+
      '<div class="row"><button class="btn small" type="button" data-ppprev="'+l.other+'">Vorschau für '+esc(name)+'</button></div><div class="card praise" data-ppout="'+l.other+'" hidden></div></div></details>'}).join("")}
 function praiseDevHtml(){
-  var keys=Object.keys(PRAISE_DEF),rev=dvGet("rev")||{},nr=keys.filter(function(k){return rev["p:"+k]&&rev["p:"+k].ok}).length,flags=0;
+  var keys=Object.keys(PRAISE_DEF),flags=0;
   keys.forEach(function(k){PT(k).forEach(function(t){if(lintText(t).length)flags++})});
   var typeOpts=FORM_ORDER.map(function(k){return '<option value="'+k+'">'+TYPES[k][0]+'</option>'}).join("");
-  return '<details class="fold card" id="devP" data-k="devP"'+(foldOpen2("devP",false)?' open':'')+'><summary><h2>Lobtexte</h2><span class="meta" id="devPSum">'+nr+' von '+keys.length+' gegengelesen, '+flags+' Hinweise</span></summary><div class="foldbody">'+
+  return '<details class="fold card" id="devP" data-k="devP"'+(foldOpen2("devP",false)?' open':'')+'><summary><h2>Lobtexte</h2><span class="meta" id="devPSum">'+flags+' Hinweise</span></summary><div class="foldbody">'+
    '<div class="meta">Alle Lobtexte der App, ein Text pro Zeile.'+(SES?' Änderungen gelten für den ganzen Verein, persönliche Texte für einzelne Sportler stehen weiter unten.':'')+' Lobtexte sollen motivieren und keinen Druck aufbauen. Auffällige Wörter werden markiert. Platzhalter in geschweiften Klammern füllt die App automatisch. Leere Felder stellen den Standard wieder her.</div>'+
    keys.map(function(k){var d=PRAISE_DEF[k],cur=PT(k),custom=!!((dvGet("praise")||{})[k]&&(dvGet("praise")||{})[k].length);
-     return '<div class="aRow"><strong>'+esc(d.l)+(custom?' <span class="meta">(angepasst)</span>':'')+'</strong>'+(d.ph?'<div class="meta">Platzhalter: '+esc(d.ph)+'</div>':'')+'<textarea rows="'+Math.min(8,cur.length+1)+'" data-praise="'+k+'">'+esc(cur.join("\n"))+'</textarea><div class="err" data-lint="'+k+'">'+lintHtml(cur)+'</div>'+revBox("p:"+k)+'</div>'}).join("")+
+     return '<div class="aRow"><strong>'+esc(d.l)+(custom?' <span class="meta">(angepasst)</span>':'')+'</strong>'+(d.ph?'<div class="meta">Platzhalter: '+esc(d.ph)+'</div>':'')+'<textarea rows="'+Math.min(8,cur.length+1)+'" data-praise="'+k+'">'+esc(cur.join("\n"))+'</textarea><div class="err" data-lint="'+k+'">'+lintHtml(cur)+'</div>'+'</div>'}).join("")+
    '<div class="grp"><strong>Vorschau</strong><div class="grid"><label>Art<select id="pvType">'+typeOpts+'</select></label><label>Zufriedenheit<select id="pvSat">'+[1,2,3,4,5].map(function(n){return '<option value="'+n+'"'+(n===4?' selected':'')+'>'+n+'</option>'}).join("")+'</select></label></div><div><button class="btn small" type="button" id="pvBtn">Vorschau erzeugen</button></div><div class="card praise" id="pvOut" hidden></div></div>'+
    '<div class="row"><button class="btn small ghost danger" type="button" id="praiseReset">Alle Lobtexte auf Standard</button></div></div></details>'}
 function lintHtml(arr){var out=[];arr.forEach(function(t){var f=lintText(t);if(f.length)out.push('Auffällig ('+f.join(", ")+'): '+esc(t))});return out.join("<br>")}
@@ -5725,12 +5720,9 @@ function aGrpPlaceholder(){}
 function bindDev(){
   var on=document.getElementById("devOn");if(!on)return;
   on.onchange=function(){S.dev.on=on.checked;persist();rerender()};
-  function sumA(){var el=document.getElementById("devASum");if(!el)return;var rev=dvGet("rev")||{},n=aRevCount(rev);el.textContent=n+" von "+aRevTotal()+" geprüft";aRefresh()}
-  function sumP(){var el=document.getElementById("devPSum");if(!el)return;var keys=Object.keys(PRAISE_DEF),rev=dvGet("rev")||{},n=keys.filter(function(k){return rev["p:"+k]&&rev["p:"+k].ok}).length,f=0;keys.forEach(function(k){PT(k).forEach(function(t){if(lintText(t).length)f++})});el.textContent=n+" von "+keys.length+" gegengelesen, "+f+" Hinweise"}
+  function sumP(){var el=document.getElementById("devPSum");if(!el)return;var keys=Object.keys(PRAISE_DEF),f=0;keys.forEach(function(k){PT(k).forEach(function(t){if(lintText(t).length)f++})});el.textContent=f+" Hinweise"}
   bindAssumeRows();
   bindCfgCopy();bindPres();
-  app.querySelectorAll("[data-rev]").forEach(function(c){c.onchange=function(){var k=c.dataset.rev,R=Object.assign({},dvGet("rev")||{});R[k]=Object.assign({},R[k],{ok:c.checked});dvSet("rev",R);sumA();sumP()}});
-  app.querySelectorAll("[data-revnote]").forEach(function(c){c.onchange=function(){var k=c.dataset.revnote,R=Object.assign({},dvGet("rev")||{});R[k]=Object.assign({},R[k],{note:c.value.trim()});dvSet("rev",R)}});
   app.querySelectorAll("[data-injbad]").forEach(function(c){c.onchange=function(){
     var pr=c.dataset.injbad.split("|"),o=Object.assign({},dvGet("inj")||{});Object.keys(INJ).forEach(function(r){o[r]=injBad(r).slice()});
     var L=o[pr[0]],i=L.indexOf(pr[1]);if(c.checked&&i<0)L.push(pr[1]);if(!c.checked&&i>=0)L.splice(i,1);
