@@ -5593,13 +5593,11 @@ function aChgBody(scope){var L=aChgItems(scope);if(!L.length)return '<div class=
   return L.map(function(a){return '<div class="chgrow"><div><strong>'+esc(a[2])+'</strong><div class="meta">'+esc(a[0])+' · aktuell '+PAR(a[1])+(a[3]?' '+esc(a[3]):'')+', Standard '+a[4]+(a[3]?' '+esc(a[3]):'')+'</div></div><button type="button" class="btn small ghost" data-areset="'+a[1]+'">Auf Standard</button></div>'}).join("")}
 function aChgHtml(scope,id){var n=aChgItems(scope).length;return '<details class="achg" id="chg_'+id+'" data-scope="'+scope+'"><summary><strong>Meine Änderungen</strong> <span class="meta" data-chgn>'+(n?pl(n,"Wert","Werte"):'keine')+'</span></summary><div data-chgbody>'+aChgBody(scope)+'</div></details>'}
 function aGrpStat(keys){var n=keys.length,ch=keys.filter(function(k){return PAR(k)!==aMeta(k)[4]}).length;return n?pl(n,"Wert","Werte")+(ch?', '+ch+' geändert':''):''}
-function aGrpRevTxt(rk){if(!rk.length)return "";var rev=dvGet("rev")||{},n=rk.filter(function(k){return rev[k]&&rev[k].ok}).length;return n+" von "+rk.length+" geprüft"}
 function aRefresh(){
   app.querySelectorAll("[data-areset]").forEach(function(b){var a=aMeta(b.dataset.areset);if(a&&!b.closest("[data-chgbody]"))b.hidden=PAR(a[1])===a[4]});
   A_TABS.forEach(function(t){var st=aTabStat(t),el=app.querySelectorAll('[data-badge="tab_'+t.id+'"]');el.forEach(function(e){e.textContent=st});app.querySelectorAll('[data-tabreset="'+t.id+'"]').forEach(function(b){b.hidden=st==="Alle Werte auf Standard"})});
   PH_CL.forEach(function(c,ci){app.querySelectorAll('[data-phsum="'+c[0]+'"]').forEach(function(e){e.textContent=phSumTxt(c)});app.querySelectorAll('[data-phprev="'+ci+'"]').forEach(function(e){e.textContent=phPrevTxt(ci)})});
   app.querySelectorAll("details.agrp[data-gk]").forEach(function(g){var st=g.querySelector("[data-gstat]");if(st)st.textContent=aGrpStat(g.dataset.gk.split(",").filter(Boolean));
-    var rk=(g.dataset.grk||"").split(",").filter(Boolean),re=g.querySelector("[data-grev]");if(re)re.textContent=aGrpRevTxt(rk);
     var rb=g.querySelector("[data-grpreset]");if(rb)rb.hidden=!g.dataset.gk.split(",").filter(Boolean).some(function(k){var a=aMeta(k);return a&&PAR(k)!==a[4]})});
   app.querySelectorAll("details.achg").forEach(function(d){var sc=d.dataset.scope,n=aChgItems(sc).length,c=d.querySelector("[data-chgn]"),bd=d.querySelector("[data-chgbody]");if(c)c.textContent=n?pl(n,"Wert","Werte"):"keine";if(bd)bd.innerHTML=aChgBody(sc)})}
 function aResetKeys(keys){
@@ -5667,7 +5665,7 @@ function assumeSecHtml(indOnly,noRev){
 function aGrp(g,inner,list,rk){var keys=list?list.map(function(a){return a[1]}):[],n=keys.length;rk=rk||[];
   var eff=/^Plan:|^Alter/.test(g)?'Wirkt auf den Plan erst nach „Ab nächster Woche neu berechnen“ bzw. nach neuer Planerstellung.':'Wirkt sofort.';
   var tools='<div class="gtools"><button type="button" class="btn small ghost danger" data-grpreset hidden>Gruppe auf Standard</button></div>';
-  return '<details class="agrp" data-gn="'+esc(g)+'" data-gk="'+keys.join(",")+'" data-grk="'+rk.join(",")+'"><summary><strong>'+esc(g)+'</strong> <span class="meta" data-gstat>'+aGrpStat(keys)+'</span> <span class="meta" data-grev>'+aGrpRevTxt(rk)+'</span> <span class="meta" data-gcnt></span></summary><div class="meta">'+eff+'</div>'+tools+inner+'</details>'}
+  return '<details class="agrp" data-gn="'+esc(g)+'" data-gk="'+keys.join(",")+'" data-grk="'+rk.join(",")+'"><summary><strong>'+esc(g)+'</strong> <span class="meta" data-gstat>'+aGrpStat(keys)+'</span> <span class="meta" data-gcnt></span></summary><div class="meta">'+eff+'</div>'+tools+inner+'</details>'}
 function aFltHtml(noRev){return '<div class="aflt"><label>Annahmen durchsuchen (Name, Kategorie, Quelle)<input type="search" data-aq placeholder="z. B. Alter, Entlastung, Kraft, Phase 3" autocomplete="off"></label><label class="dchk"><input type="checkbox" data-ach>nur geänderte Werte</label>'+'</div><div class="meta" data-anone hidden>Keine Annahme passt zum Filter.</div>'}
 function aNorm(t){return String(t==null?"":t).toLowerCase().replace(/ä/g,"a").replace(/ö/g,"o").replace(/ü/g,"u").replace(/ß/g,"ss")}
 function aFilter(box){
