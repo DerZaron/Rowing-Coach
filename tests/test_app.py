@@ -113,6 +113,22 @@ def main():
             page.click("#cfmOk")
             page.wait_for_timeout(300)
         check("Zonengrenzen: nach Zurücksetzen ohne Warnung", zone_warning(page) == "")
+
+        # 4c. Alte Prüfdaten (rev) werden beim Start entfernt, im Gerätespeicher und im Vereinsspeicher
+        page2 = browser.new_page()
+        page2.route(re.compile(r"^https?://"), lambda r: r.abort())
+        page2.add_init_script(
+            "try{if(!localStorage.getItem('rt_done_once')){localStorage.setItem('rt_done_once','1');"
+            "localStorage.setItem('rt_ob',JSON.stringify({done:true}));"
+            "localStorage.setItem('rt_dev',JSON.stringify({on:false,rev:{'a:maxInt':{ok:true,note:'Test'}}}));"
+            "localStorage.setItem('rts_club',JSON.stringify({par:{},rev:{'a:maxInt':{ok:true}}}))}}catch(e){}"
+        )
+        page2.goto(URL + "#heute", wait_until="domcontentloaded")
+        page2.wait_for_timeout(800)
+        left = page2.evaluate(
+            "()=>[JSON.parse(localStorage.getItem('rt_dev')||'{}').rev,JSON.parse(localStorage.getItem('rts_club')||'{}').rev]"
+        )
+        check("Alte Prüfdaten (rev) sind entfernt", left == [None, None], str(left))
         browser.close()
 
     # 5. Dateien der App

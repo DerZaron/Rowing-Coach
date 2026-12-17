@@ -348,7 +348,7 @@ function load(k,d){try{var v=localStorage.getItem(PFX+k);return v?JSON.parse(v):
 var DEAD=false;
 function save(k,v){if(DEAD)return;try{localStorage.setItem(PFX+k,JSON.stringify(v))}catch(e){window.__rtStore&&window.__rtStore.fail()}window.__rtStore&&window.__rtStore.changed()}
 /* Vereinsweite Einstellungen des Trainer-Modus (Annahmen, Lobtexte, Pruefstatus, Verletzungsmatrix, persoenliche Lobtexte). Nur Trainer duerfen schreiben. */
-function clubLoad(){var d={par:{},praise:{},rev:{},inj:null,pp:{}},o=null;try{o=JSON.parse(localStorage.getItem("rts_club"))}catch(e){}if(o)Object.keys(o).forEach(function(k){d[k]=o[k]});return d}
+function clubLoad(){var d={par:{},praise:{},inj:null,pp:{}},o=null;try{o=JSON.parse(localStorage.getItem("rts_club"))}catch(e){}if(o)Object.keys(o).forEach(function(k){d[k]=o[k]});return d}
 var CLUB=SES?clubLoad():null;
 function dvGet(f){if(f==="par")return S.par;if(SES)return CLUB[f];return S.dev[f]}
 function dvSet(f,v){if(f==="par"){S.par=v;persist();return}if(SES){if(!SRV.isTrainer(SES))return;CLUB[f]=v;try{localStorage.setItem("rts_club",JSON.stringify(CLUB))}catch(e){}}else{if(f==="par")S.par=v;else S.dev[f]=v;persist()}}
@@ -480,6 +480,10 @@ function seed(){
   if(S.cfg&&S.cfg.eq&&S.cfg.eq.radO===undefined)S.cfg.eq.radO=!!S.cfg.eq.rad;
   if(S.cfg&&S.cfg.nDays==null){S.cfg.nDays=(S.cfg.days||[]).length;S.cfg.pick=!!(S.cfg.days&&S.cfg.days.length)}
   if(S.cfg&&S.cfg.daysMax==null)S.cfg.daysMax=S.cfg.nDays;
+  /* Alte Prüfdaten (Häkchen und Notizen „fachlich geprüft“) entfernen, auf dem Gerät und im Vereinsspeicher */
+  if(S.dev&&S.dev.rev!==undefined)delete S.dev.rev;
+  if(CLUB&&CLUB.rev!==undefined)delete CLUB.rev;
+  try{var cl=JSON.parse(localStorage.getItem("rts_club"));if(cl&&cl.rev!==undefined){delete cl.rev;localStorage.setItem("rts_club",JSON.stringify(cl))}}catch(e){}
   if(S.cfg&&S.cfg.sessTotal==null)S.cfg.sessTotal=Math.max(+S.cfg.sessions||0,Math.min((+S.cfg.daysMax||+S.cfg.nDays||0)*2,(+S.cfg.sessions||0)+2));
   persist();
 })();
