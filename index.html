@@ -186,7 +186,7 @@ details.wk summary::-webkit-details-marker{display:none}
 .banner.alert{background:color-mix(in srgb,#e5484d 22%,var(--surface));border-left:4px solid #e5484d}
 details.more{border:1px dashed var(--line2);border-radius:10px;padding:8px 10px}details.more>summary{cursor:pointer;font-weight:600}details.more[open]>summary{margin-bottom:10px}details.more>.mbody{display:flex;flex-direction:column;gap:12px}
 table.phtab{width:100%;table-layout:fixed;border-collapse:collapse}table.phtab input{width:100%;min-width:0;padding:8px 2px;text-align:center;font-size:14px}table.phtab th,table.phtab td{padding:4px 2px;text-align:center;font-size:13px}table.phtab th{font-size:12px}table.phtab th:first-child,table.phtab td:first-child{text-align:left;width:26%}table.phtab tr.phsum td{font-weight:600;border-top:1px solid var(--line)}
-.gtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gtools:not(:has(:not([hidden]))){display:none}.chgrow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}details.achg>summary{cursor:pointer}details.achg{padding:8px 0}table.phtab tr.phprev td{color:var(--muted,inherit);font-size:12px}
+.gtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gtools:not(:has(:not([hidden]))){display:none}.chgrow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}details.achg>summary{cursor:pointer}details.achg{padding:8px 0}table.phtab td.phbad{color:var(--danger);font-weight:700}table.phtab tr.phprev td{color:var(--muted,inherit);font-size:12px}
 details.agrp{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--line)}details.agrp>summary{cursor:pointer}details.agrp[open]>summary{margin-bottom:6px}
 .aflt{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.aflt label{flex:1;min-width:180px}
 .obrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
@@ -501,7 +501,6 @@ function intDesc(it){
   var t=p.join(", ");
   if(it.bem)t+=". "+it.bem;
   return t}
-function paceSec(zone){var t=0,d=0;S.log.forEach(function(e){if((e.type==="ergo"||e.type==="wasser")&&e.dist>0&&e.sec>0&&e.zone===zone){t+=e.sec;d+=e.dist}});return d?t/d*500:null}
 function numOrNaN(v){if(v==null||v==="")return 0;if(typeof v==="number")return v;var t=String(v).trim().replace(",",".");return /^\d+(\.\d+)?$/.test(t)?parseFloat(t):NaN}
 function deriveInt(it){
   it.wdist=null;it.wmin=null;it.pmin=null;
@@ -689,7 +688,6 @@ var REG_PRESETS=[
 function mkReg(name,date,role,dists,dist,races){var r={id:uid(),name:name,date:date,role:role,dists:dists,dist:dist||dists[0]};if(races&&races.length){r.races=JSON.parse(JSON.stringify(races));regSync(r)}return r}
 function regRaces(r){var q=(r.races||[]).filter(function(x){return +x.dist>0});if(!q.length)return [{dist:+r.dist||1000,main:true}];if(!q.some(function(x){return x.main}))q[0].main=true;return q}
 function regSync(r){var q=regRaces(r);r.races=q;var m=q.filter(function(x){return x.main})[0]||q[0];r.dist=+m.dist;r.dists=q.map(function(x){return +x.dist})}
-function regRaceTxt(r){var q=regRaces(r);return q.length<2?q[0].dist+" m":q.map(function(x){return x.dist+" m"+(x.main?" (Hauptrennen)":"")}).join(", ")}
 function distCat(m){m=+m||0;return m<=700?"sprint":m<=2500?"mid":"long"}
 function regMin(m){m=+m||0;return m<=700?60:m<=2500?75:Math.round((30+m/500*2.1)/5)*5}
 var SPREAD={1:[2],2:[1,4],3:[0,2,4],4:[0,2,4,5],5:[0,1,2,4,5],6:[0,1,2,3,4,5],7:[0,1,2,3,4,5,6]};
@@ -715,7 +713,6 @@ var PHASE_INFO={
  FK:["Kraftaufbau","Schwerpunkt Kraft, Cardio bleibt im Hintergrund und erhält die Grundlage. Mehrere Krafteinheiten pro Woche, ein bis zwei Cardio-Einheiten. Bei zwei Einheiten am Tag zuerst Kraft, harte Intervalle nach Möglichkeit an anderen Tagen. Jede vierte Woche entlastet."],
  FH:["Hybrid","Ausdauer und Kraft zu etwa gleichen Teilen. Die Cardio-Einheiten wechseln zwischen den verfügbaren Geräten, mit Vorliebe für die bevorzugte Sportart. Bei zwei Einheiten am Tag zuerst Kraft, am besten mit sechs Stunden Pause, harte Intervalle nach Möglichkeit nicht am Kraft-Tag. Jede vierte Woche entlastet."],
  RG:["Regeneration","Lockere Woche nach der ersten Zielregatta, bevor der nächste Aufbau beginnt."]};
-var FAC={P1:[.75,.85],P2:[.9,1],P3:[.9,.85],P4:[.75,.62]};
 var FIXM={KR:{P1:60,P2:60,P3:50,P4:45,P5:30,RG:30},EG:{P1:40,P2:40,P3:35,P4:35,P5:30,RG:30}};
 var EXA_CAP={P1:[90,60],P2:[130,90],P3:[90,70],P4:[75,60],P5:[40,35],RG:[45,45]};
 var KIND_ORDER={EXAL:2,EXA:3,INT:1,TEST:1,KR:4,EGUE:5,AKT:6,RV:7,REG:0};
@@ -724,7 +721,6 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function round5(v){return Math.round(v/5)*5}
 
 function phCat(m){m=+m||0;return m<=PAR("phSprintMax")?"s":m<=PAR("phNormMax")?"n":m<=PAR("phLongMax")?"l":"m"}
-var PH_CAT_NAME={s:"Sprint",n:"Normal",l:"Lang",m:"Marathon"};
 function allocPhases(W,dist){var pc=phCat(dist||1000);
   var tw=Math.round(PAR("taperWeeks")),tp=tw>0?Math.min(tw,Math.max(1,W-2)):(W>=12?2:1),rest=W-tp,keys=["P1","P2","P3","P4"],wts=[PAR("w"+pc+"P1"),PAR("w"+pc+"P2"),PAR("w"+pc+"P3"),PAR("w"+pc+"P4")];
   var use=rest>=4?[0,1,2,3]:rest===3?[1,2,3]:rest===2?[2,3]:rest===1?[3]:[];
@@ -941,7 +937,6 @@ function factorOf(rc){
 
 /* Wochenumfang der Pflichteinheiten: liegt zwischen Mindest- und Hoechststunden (pos 0 = Mindest-, 1 = Hoechststunden).
    Darunter nur in Ausnahmen: Tapering, Regeneration nach der Zielregatta, Steigerung bei geringem bisherigem Umfang, Krankheit, Urlaub, Verletzung, Wiedereinstieg nach wenig Training. */
-function spanMin(h,hm,pos){return Math.round((h+(Math.max(h,hm)-h)*clamp(pos,0,1))*60)}
 function pflMin(ss){var m=0;ss.forEach(function(s){if(s.opt||s.skip)return;var v=sessMin(s);m+=v==null?45:v});return m}
 /* Pflichtumfang in die Spanne lo..hi bringen. Zuerst exA-Dauer, dann Kraft/EGUE, zuletzt einzelne Einheiten optional machen. */
 function fitRange(ss,lo,hi,ph,tgt){
@@ -1028,7 +1023,8 @@ function selfTest(){
     ["Feste Tage ohne optionale Tage: optional auf Pflichttage",{pick:true,days:[0,2,4,5],optDays:[],nDays:4,daysMax:4,hours:6,hoursMax:9,sessions:4,sessTotal:6,lvl:1,regs:[rg(30)],chk:{days:1}}],
     ["Kraftraum, Fahrrad nur outdoor: im Winter kein Rad",{hours:6,hoursMax:8,sessions:5,sessTotal:6,lvl:2,eq:{ergo:true,boot:true,kraft:true,rad:false,radO:true,lauf:false},regs:[rg(30)],chk:{bike:1,kr:1}}],
     ["Schwerpunkt Hybrid, Fahrrad nur outdoor: im Winter kein Rad",{focus:"hybrid",goal:"aufbau",hours:6,hoursMax:8,sessions:6,sessTotal:7,lvl:1,eq:{ergo:true,boot:false,kraft:true,rad:false,radO:true,lauf:false},regs:[],chk:{bike:1}}],
-    ["Ohne Kraftraum: EGÜ statt Kraft",{hours:6,hoursMax:8,sessions:5,sessTotal:6,lvl:2,eq:{ergo:true,boot:true,kraft:false,rad:true,radO:true,lauf:true},regs:[rg(30)],chk:{kr:1}}]];
+    ["Ohne Kraftraum: EGÜ statt Kraft",{hours:6,hoursMax:8,sessions:5,sessTotal:6,lvl:2,eq:{ergo:true,boot:true,kraft:false,rad:true,radO:true,lauf:true},regs:[rg(30)],chk:{kr:1}}],
+    ["Unter Masters-Alter (30): Kraftzahl nur nach Jahreszeit",{age:30,hours:6,hoursMax:8,sessions:5,sessTotal:6,lvl:2,regs:[rg(30)],chk:{kr:1}}]];
   C.forEach(function(cs){
     var o0=Object.assign({},cs[1]),chk=o0.chk||{};delete o0.chk;
     var c=Object.assign(defaultCfg(),o0),msgs=[],p;
@@ -1054,7 +1050,7 @@ function selfTest(){
           if(x.opt&&!onM&&!onO)bad.dt++;
           if(x.opt&&onM&&od2.length&&od2.some(function(d){return (cn[d]||0)<2}))bad.dt++})}
       if(chk.kr&&!exc){var nk=w.sessions.filter(function(x){return !x.opt&&(x.kind==="KR"||x.kind==="EGUE")}).length;
-        if(nk!==krCount(c.sessions,w._win))bad.kr++;
+        if(nk!==ageKrMin(krCount(c.sessions,w._win),w.ph,c.sessions,ageOn(c)?ageBand(c.age):0))bad.kr++;
         if(!gym&&w.sessions.some(function(x){return !x.opt&&x.kind==="KR"}))bad.kr++;
         if(gym&&w.note!=="Entlastungswoche"&&w.sessions.some(function(x){return !x.opt&&x.kind==="EGUE"}))bad.eg++}
       if(chk.bike)w.sessions.forEach(function(x){if(x.mode==="rad"&&w._win&&!(c.eq.rad&&x.rv==="i"))bad.bk++})});
@@ -1339,7 +1335,7 @@ function genFocusPlan(c,anchor,warn){
       for(i=0;i<nE;i++)K("EXA",others.length&&i%2===1?others[(Math.floor(i/2)+gi)%others.length]:mainDev);
       for(i=0;i<nS;i++)K((c.eq&&c.eq.kraft)||(gi+i)%2===0?"KR":"EGUE",null)}
     else if(fo==="kraft"){
-      var shE=Math.min(60,(+c.shCardio||20)+(kp&&kp.ph==="cut"?PAR("kCutCardio"):0)),nC=Math.max(1,Math.min(N-2,Math.round(N*(+c.shCardio||20)/100+0.3)+(kp&&kp.ph==="cut"&&PAR("kCutCardio")>=10?1:0))),nK=N-nC,nEg=nK>=Math.round(PAR("krEgFrom"))?1:0,j;
+      var nC=Math.max(1,Math.min(N-2,Math.round(N*(+c.shCardio||20)/100+0.3)+(kp&&kp.ph==="cut"&&PAR("kCutCardio")>=10?1:0))),nK=N-nC,nEg=nK>=Math.round(PAR("krEgFrom"))?1:0,j;
       for(j=0;j<nK-nEg;j++)K("KR",null);
       for(j=0;j<nEg;j++)K("EGUE",null);
       for(j=0;j<nC;j++)K(nC>=Math.round(PAR("krIntFrom"))&&j===1&&!deload?"INT":"EXA",nextDev())}
@@ -1897,8 +1893,7 @@ function bindSync(D,me){
 function tvOffenItems(D,me){
   var d=SRV.get(),td=today(),L=[],ids=D.map(function(a){return a.id}),nm=SRV.name,ev=function(e){return d.events.filter(function(x){return x.id===e})[0]};
   SRV.questionsFor(me.id).filter(function(q){return q.status==="open"}).forEach(function(q){L.push({k:"q",q:q})});
-  var tdk=td;
-  d.rsvp.filter(function(r){var e=ev(r.eid);return r.late&&r.date>=iso(addDays(parseISO(td),-2))&&e&&(ids.indexOf(r.uid)>=0||e.by===me.id)&&!SRV.seenKey(me.id,"late|"+r.eid+"|"+r.date+"|"+r.uid)}).forEach(function(r){var e=ev(r.eid);
+    d.rsvp.filter(function(r){var e=ev(r.eid);return r.late&&r.date>=iso(addDays(parseISO(td),-2))&&e&&(ids.indexOf(r.uid)>=0||e.by===me.id)&&!SRV.seenKey(me.id,"late|"+r.eid+"|"+r.date+"|"+r.uid)}).forEach(function(r){var e=ev(r.eid);
     L.push({k:"late",key:"late|"+r.eid+"|"+r.date+"|"+r.uid,text:'<strong>Kurzfristige Absage:</strong> '+esc(nm(r.uid))+' bei „'+esc(e.title)+'“ am '+esc(fmtD(r.date))+(r.why?'. Hinweis: '+esc(r.why):''),seen:true})});
   SRV.occ(td,iso(addDays(parseISO(td),3))).forEach(function(o){if(SRV.cancelled(o.ev,o.date))return;var inv=SRV.invited(o.ev);
     var no=ids.filter(function(u){return inv.indexOf(u)>=0&&!d.rsvp.some(function(r){return r.eid===o.ev.id&&r.date===o.date&&r.uid===u})});
@@ -2113,7 +2108,6 @@ function obList(){
    ["notif","Benachrichtigungen und Kalender",!!st.notif],
    ["plan","Trainingsplan erstellen",!!(S.plan&&S.plan.weeks&&S.plan.weeks.length)]);
   return L.map(function(x){return [x[0],x[1],!!(x[2]||st[x[0]]),WIZ_KEYS.indexOf(x[0])]})}
-function stepsHtml(){return ""}
 function viewHeute(){
   var now=new Date(),H=heuteItems(),P=S.plan,me=SRV.me(),h=head("Heute",DAYS_FULL[(now.getDay()+6)%7]+", "+fmtDateL(now));
   h+=(mem.praise&&gam("praise")?praiseHtml(mem.praise):'')+'<div class="row"><button class="btn" type="button" data-go="#log" id="hNew">Einheit eintragen</button><button class="btn ghost" type="button" data-go="#plan" id="hPlan">Ganzer Plan</button></div>';
@@ -2391,7 +2385,6 @@ function pendingAll(pw,es){
     if(best){used[best.id]=1;done[s.id]=1}});
   var f=function(x){return !done[x.id]&&!x.skip};
   return{req:reqS.filter(f),opt:optS.filter(f)}}
-function pendingOf(pw,es){return pendingAll(pw,es).req}
 function hrLine(s){return hrLine0(s)+paceLine(s)}
 function hrLine0(s){
   var Z=s&&s.z&&ZONES[s.z],mx=+S.hrmax,bb=Z&&zBpm(s.z);
@@ -3179,11 +3172,6 @@ function bindTodayTpl(){
     function open(){mem.tpl=n.dataset.tpl;mem.tplx=null;mem.edit=null;viewLog();var f=document.getElementById("f");if(f&&f.scrollIntoView)f.scrollIntoView()}
     n.addEventListener("click",open);
     n.addEventListener("keydown",function(ev){if((ev.key==="Enter"||ev.key===" ")&&ev.target===n){ev.preventDefault();open()}})})}
-function logTrack(){
-  var info=streakInfo(),P=S.plan;
-  if(info.curCalc)return trackerHtml(info.curCalc,info);
-  if(P&&P.weeks&&P.weeks.length&&P.weeks[0].start>today())return '<div class="card"><div class="meta">Dein Plan startet in '+kwTxt(P.weeks[0].start)+' am '+fmtD(P.weeks[0].start)+'. Ab dann zählen Wochenfortschritt und Serie.'+(info.cur>0&&gam("streak")?' Aktuelle Serie: '+pl(info.cur,"Woche","Wochen")+'.':'')+'</div><div class="row"><button class="btn small" type="button" id="sgBtn">Einheit vorschlagen</button></div><div id="sgBox">'+sgCardHtml()+'</div></div>';
-  return ""}
 /* ---------- Einheit vorschlagen ---------- */
 function curWeekEntries(){var m=monday(new Date()),a=iso(m),b=iso(addDays(m,6));return S.log.filter(function(e){return !e.ex&&e.type!=="dehn"&&e.date>=a&&e.date<=b})}
 function inSpan(list,fn,d){return (list||[]).some(function(x){var sp=fn(x);return d>=sp.a&&d<=sp.b})}
@@ -3812,7 +3800,6 @@ var PREF_OPT=[["AUTO","Auto"],["INT","Intervalle"],["EXAL","Lange exA"],["EXA","
 var KAREA={legs:["H","I","P","N","T","U","SL","SU"],push:["F","O","M","SB","SP"],pull:["G","O","N","M","SR","SZ"],upper:["F","G","O","M","N","SO","SQ","SB","SR","SS","SP","SZ"],full:["J","K","L","M","Q","R","S","V","SF"]};
 var MODE_OPT=[["wasser","Boot"],["ergo","Ergo"],["rad","Fahrrad"],["lauf","Laufen"]];
 var KIND_OPT=[["EXA","exA"],["EXAL","Lange exA"],["INT","Intervalle"],["KR","Kraft"],["EGUE","EGÜ"]];
-function fmtH(min){return (min/60).toFixed(1).replace(".",",")+" h"}
 function rerender(){var y=window.scrollY;(mem.coach?viewCoach:mem.view==="optionen"?viewOptionen:mem.view==="start"?viewStart:viewPlan)();window.scrollTo(0,y)}
 function fmtD(s){return fmtDate(parseISO(s))}
 function findSess(id){var P=S.plan;if(!P)return null;for(var i=0;i<P.weeks.length;i++)for(var j=0;j<P.weeks[i].sessions.length;j++)if(P.weeks[i].sessions[j].id===id)return{w:P.weeks[i],s:P.weeks[i].sessions[j],j:j};return null}
@@ -3834,14 +3821,6 @@ function regHtml(){
       (q.length>1?'<div class="meta">Das Hauptrennen bestimmt, worauf der Plan ausgerichtet wird (Intervalle und Wettkampfphase).</div>':'')+'</div>'+
      '<div class="row" style="justify-content:flex-end"><button type="button" class="btn small ghost danger" data-delreg="'+r.id+'">Löschen</button></div></div>'}).join("")}
 
-function refHtml(){
-  var r=testRef(),sm=r?"2k-Referenz "+fmtS(r.split)+" /500 m, Test vom "+fmtD(r.date):"noch kein Test",body;
-  if(!r)body='<div class="meta">Noch kein maximaler Ergotest eingetragen. Setze beim Eintragen einer Ergo-Einheit das Häkchen „Maximaler Ergotest“ oder nutze die geplanten Ergotests der Winterphase. Dann berechnet die App Zielsplits je Zone und passt die Dauer-Spannen der Intervalle an dich an.</div>';
-  else body='<div class="meta num">Test vom '+fmtD(r.date)+': '+r.dist+' m in '+fmtT(r.e.sec)+'. Umgerechnet auf 2000 m ergibt das einen Split von '+fmtS(r.split)+' /500 m (2k etwa '+fmtT(r.split*4)+').</div>'+
-     '<div class="zrow2" style="font-weight:600"><span>Zone</span><span class="num">Ergo</span><span class="num">Boot, ca. +'+PAR("boatOffset")+' s</span></div>'+
-     ZL.map(function(z){var q=zoneRange(r.split,z);return '<div class="zrow2"><span>'+zoneChip(z)+'</span><span class="num">'+fmtS(q.lo)+' bis '+fmtS(q.hi)+'</span><span class="num">'+fmtS(q.lo+PAR("boatOffset"))+' bis '+fmtS(q.hi+PAR("boatOffset"))+'</span></div><div class="meta">'+esc(zoneTip(z))+'</div>'}).join("")+
-     '<div class="meta">Richtsplits pro 500 m aus fünf Online-Quellen und einer Leistungs-Rechnung (Median). Der Bootsaufschlag von etwa '+PAR("boatOffset")+' s ist eine Annahme und hängt von Bootsklasse und Bedingungen ab. Entwurf zur fachlichen Prüfung.</div>';
-  return '<details class="fold card" id="foldRef" data-k="ref"'+(foldOpen2("ref",true)?' open':'')+'><summary><h2>Ergotest und Zielsplits</h2><span class="meta">'+esc(sm)+'</span></summary><div class="foldbody">'+body+'</div></details>'}
 /* Teil-Neuberechnung: Wochen vor der naechsten Woche und Wochen mit manuellen Aenderungen bleiben, der Rest wird neu erzeugt.
    Der Plan wird ab dem urspruenglichen Start gerechnet, damit die Phasen zusammenpassen. */
 function replanFromNow(){
@@ -3882,7 +3861,7 @@ function uiHtml(){
    '<div class="card" id="pgCard"><h2>Paddel, der Pinguin</h2><label class="dchk"><input type="checkbox" id="pgShow"'+(pgPrefs().hide?'':' checked')+'>Pinguin-Knopf anzeigen</label><div class="meta">Tipp: Du kannst den Knopf mit dem Finger festhalten und beliebig verschieben.</div><label class="dchk"><input type="checkbox" id="pgLeft"'+(pgPrefs().side==="l"?' checked':'')+'>Knopf auf der linken Seite</label><div class="row"><button class="btn small ghost" type="button" id="pgOpen">Paddel fragen</button></div></div>'+
    '<div class="card" id="pwaCard"><h2>Als App installieren</h2><div class="meta">iPhone: Diese Seite in Safari öffnen, auf Teilen tippen, dann „Zum Home-Bildschirm“. Trage deine Daten erst in der installierten App ein.</div>'+(mem.installEv?'<div><button class="btn small" type="button" id="pwaBtn">App installieren</button></div>':'')+'</div>'+
    '<div class="card"><h2>Speicher</h2><div class="meta">'+esc(window.__rtStore?window.__rtStore.status():"")+'</div></div>'+
-   '<div class="card" id="stCard"><h2>Version und Selbsttest</h2><div class="meta">Ruder-Trainer Version '+APP_VER+', Plan-Generator '+GEN_V+'. Der Selbsttest erstellt 15 Testpläne (Rudern, Ausdauer, Kraft, Hybrid) und prüft feste Regeln: Pflichtumfang zwischen 75 und 125 % der Mindestzeit, optionale Einheiten im Rahmen von Zeit, Tagen und Einheiten gesamt, Tagestypen, Kraftanteil nach Jahreszeit, Fahrrad im Winter, Ruhetag, höchstens zwei Einheiten pro Tag, Tapering und Regattavorbereitung. Deine Daten bleiben unverändert.</div><div class="row"><button class="btn small" type="button" id="stRun">Selbsttest starten</button></div><div id="stOut" style="display:flex;flex-direction:column;gap:6px"></div></div>'}
+   '<div class="card" id="stCard"><h2>Version und Selbsttest</h2><div class="meta">Ruder-Trainer Version '+APP_VER+', Plan-Generator '+GEN_V+'. Der Selbsttest erstellt 16 Testpläne (Rudern, Ausdauer, Kraft, Hybrid) und prüft feste Regeln: Pflichtumfang zwischen 75 und 125 % der Mindestzeit, optionale Einheiten im Rahmen von Zeit, Tagen und Einheiten gesamt, Tagestypen, Kraftanteil nach Jahreszeit, Fahrrad im Winter, Ruhetag, höchstens zwei Einheiten pro Tag, Tapering und Regattavorbereitung. Deine Daten bleiben unverändert.</div><div class="row"><button class="btn small" type="button" id="stRun">Selbsttest starten</button></div><div id="stOut" style="display:flex;flex-direction:column;gap:6px"></div></div>'}
 function bindUi(){
   app.querySelectorAll('input[name="uiTheme"]').forEach(function(r){r.onchange=function(){var u=uiLoad();u.theme=r.value;uiSave(u);applyUi();toast("Gespeichert.")}});
   app.querySelectorAll('input[name="uiFont"]').forEach(function(r){r.onchange=function(){var u=uiLoad();u.font=r.value;uiSave(u);applyUi();toast("Gespeichert.")}});
@@ -4041,13 +4020,6 @@ function planViewInit(){
     card.addEventListener("touchstart",function(e){var t=e.touches[0];x0=[t.clientX,t.clientY]},{passive:true});
     card.addEventListener("touchend",function(e){if(!x0)return;var t=e.changedTouches[0],dx=t.clientX-x0[0],dy=t.clientY-x0[1];x0=null;
       if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*2&&!/INPUT|SELECT|TEXTAREA/.test((e.target.tagName||""))){var nn=Math.max(0,Math.min(n-1,mem.pwk+(dx<0?1:-1)));if(nn!==mem.pwk){mem.pwk=nn;again()}}},{passive:true})}}
-function thisWeekHtml(){
-  var P=S.plan;if(!P||P.v!==3||!P.weeks)return "";var w=P.weeks.filter(isCur)[0],cur=!!w,td0=today();if(!w)w=P.weeks.filter(function(x){return x.start>td0})[0];if(!w)return "";
-  w.sessions.forEach(describe);var pa=cur?pendingAll(w,curWeekEntries()):{req:w.sessions.filter(function(x){return !x.skip&&!isOpt(x)}),opt:w.sessions.filter(function(x){return !x.skip&&isOpt(x)})},dow=cur?(new Date().getDay()+6)%7:-1,
-   it=pa.req.concat(pa.opt).sort(function(a,b){return a.day-b.day||(isOpt(a)?1:0)-(isOpt(b)?1:0)});
-  return '<div class="card" id="thisWeek"><div class="row between"><h2>'+(cur?'Diese':'Nächste')+' Woche</h2><span class="meta num">'+kwTxt(w.start)+' · '+(it.length?it.length+' offen':'alles erledigt')+'</span></div>'+
-   (it.length?it.map(function(x){var d=addDays(parseISO(w.start),x.day);
-    return '<div class="row between"><span'+(x.day<dow?' style="opacity:.75"':'')+'><strong>'+DAYS[x.day]+' '+fmtDate(d)+(x.day===dow?' · heute':x.day<dow?' · überfällig':'')+'</strong><div class="meta">'+esc(x.t)+(x.min>0?' · '+Math.round(x.min)+' min':'')+(isOpt(x)?' (optional)':'')+'</div></span><button class="btn small ghost" type="button" data-twlog="'+esc(x.id)+'">Eintragen</button></div>'}).join(""):'<div class="meta">Alle Einheiten dieser Woche sind eingetragen.</div>')+'</div>'}
 function viewPlan(){
   var p=S.plan;
   app.innerHTML=head("Trainingsplan","Phasen und Wochen im Überblick. Einstellungen, Neuberechnung und Ereignisse wie Krankheit oder Urlaub findest du unter Einstellungen.")+
@@ -5382,8 +5354,7 @@ function eqBoxes(eq){return [["ergo","Ergometer"],["boot","Boot / Wasser"],["kra
 function viewStart(){
   var wz=mem.wiz=mem.wiz||{step:0},st=wz.step,c=S.cfg,key=WIZ_KEYS[st],body='',btns='',h;
   S.ob=S.ob||{done:false};S.ob.st=S.ob.st||{};
-  var okBtn=function(){return '<button class="btn ghost" type="button" id="wList">Weitere Stationen (optional)</button>'};
-  if(wz.list){viewObList();return}
+    if(wz.list){viewObList();return}
   if(!wz.single&&!wizIn(key)){var j0=st;while(j0<WIZ_KEYS.length-1&&!wizIn(WIZ_KEYS[j0]))j0++;st=wz.step=j0;key=WIZ_KEYS[st]}
   S.ob.st[key]=true;persist();
   var vis=wz.single?[key]:WIZ_KEYS.filter(wizIn);
@@ -5548,24 +5519,24 @@ var PH_CL=[["s","Sprint"],["n","Normal"],["l","Lang"],["m","Marathon"]];
 var PH_NAMES=["1 Grundlagen","2 Vorbereitung","3 Aufbau","4 Wettkampf"];
 function aKeys4(pre,suf){return [1,2,3,4].map(function(i){return pre+i+(suf||"")})}
 var A_TABS=[
- {id:"ph",grp:"Plan: Phasen und Tapering",imp:1,kind:"ph",title:"Phasenlängen nach Zielstrecke",
-  note:"Anteil der Wochen vor dem Tapering je Phase in Prozent. Die Summe je Spalte muss nicht 100 ergeben, die App rechnet auf 100 % um. Die Klasse richtet sich nach der Strecke des Hauptrennens der Zielregatta.",
+ {id:"ph",grp:"Plan: Phasen und Tapering",kind:"ph",title:"Phasenlängen nach Zielstrecke",
+  note:"Anteil der Wochen vor dem Tapering je Phase in Prozent. Die Summe je Spalte sollte 100 ergeben, sonst rechnet die App auf 100 % um und zeigt eine Warnung. Die Klasse richtet sich nach der Strecke des Hauptrennens der Zielregatta.",
   cols:PH_CL.map(function(c){return c[1]}),rows:[1,2,3,4].map(function(i){return [PH_NAMES[i-1],PH_CL.map(function(c){return "w"+c[0]+"P"+i})]}),
   ex:[["Sprint bis (m)","phSprintMax"],["Normal bis (m)","phNormMax"],["Lang bis (m)","phLongMax"]],exNote:"Darüber gilt Marathon.",src:"Vorgabe des Trainers.",w:"26%"},
- {id:"ma",grp:"Alter: Masters",imp:1,title:"Masters-Stufen",
+ {id:"ma",grp:"Alter: Masters",title:"Masters-Stufen",
   note:"Je Stufe gelten andere Grenzen. Die Stufe richtet sich nach dem Alter. Die Werte sind zuerst milde gewählt.",
   cols:["Stufe 1","Stufe 2","Stufe 3"],rows:[["Beginnt ab Alter (Jahre)",["ageM1","ageM2","ageM3"]],["Intervalleinheiten pro Woche, höchstens",["ageInt1","ageInt2","ageInt3"]],["Intervallanteil an den Pflichteinheiten, höchstens (%)",["ageShare1","ageShare2","ageShare3"]],["Entlastungswoche alle … Wochen",["ageDel1","ageDel2","ageDel3"]],["Steigerung pro Woche, höchstens (%)",["ageRamp1","ageRamp2","ageRamp3"]],["Krafteinheiten in Phase 1 und 2, mindestens",["ageKr1","ageKr2","ageKr3"]]],
   src:"Annahme aus der Praxis, nicht recherchiert.",w:"40%"},
- {id:"wu",grp:"Plan: Wochenumfang je Phase",imp:1,title:"Pflichtumfang je Phase",
+ {id:"wu",grp:"Plan: Wochenumfang je Phase",title:"Pflichtumfang je Phase",
   note:"Anteil der Mindestzeit in Prozent. Der Umfang steigt linear von Anfang bis Ende der Phase.",
   cols:["Anfang","Ende"],rows:[1,2,3,4].map(function(i){return [PH_NAMES[i-1],["pmP"+i+"a","pmP"+i+"b"]]}),src:"Annahme (Vereinsplan).",w:"44%"},
- {id:"du",grp:"Plan: Dauer der Einheiten",imp:0,title:"Dauer der Einheiten je Phase",
+ {id:"du",grp:"Plan: Dauer der Einheiten",title:"Dauer der Einheiten je Phase",
   note:"Höchstdauer der exA-Einheiten bzw. Dauer der Kraft- und EGÜ-Einheiten in Minuten.",
   cols:["Phase 1","Phase 2","Phase 3","Phase 4"],rows:[["exA normal, höchstens",aKeys4("xnP")],["exA lang, höchstens",aKeys4("xlP")],["Kraft",aKeys4("kmP")],["EGÜ",aKeys4("emP")]],src:"bisherige Planwerte der App, nicht recherchiert.",w:"26%"},
- {id:"ju",grp:"Alter und Jugend",imp:1,title:"Begrenzung nach Altersklasse",
+ {id:"ju",grp:"Alter und Jugend",title:"Begrenzung nach Altersklasse",
   note:"Gilt, wenn die Begrenzung im Profil aktiv ist. 0 bedeutet keine Grenze.",
   cols:["Einheiten pro Woche","Stunden pro Woche"],rows:[["Kinder (U15)",["limU15","ageHU15"]],["B-Junioren (15 bis 16)",["limB","ageHB"]],["A-Junioren (17 bis 18)",["limA","ageHA"]],["Senioren (ab 19)",["limS",null]]],src:"Annahme aus der Praxis, nicht recherchiert.",w:"40%"},
- {id:"hf",grp:"Herzfrequenzzonen (Prozent des Maximalpulses)",imp:0,title:"Zonengrenzen",
+ {id:"hf",grp:"Herzfrequenzzonen (Prozent des Maximalpulses)",title:"Zonengrenzen",
   note:"Prozent des Maximalpulses oder der Herzfrequenzreserve (British Rowing). Die Grenzen müssen aufsteigen. Die Methode wählst du im Profil.",
   cols:["Maximalpuls (%)","Reserve (%)"],rows:[["Untergrenze exA",["zlo0","hrr0"]],["exA und Tempo",["zb1","hrr1"]],["Tempo und INA",["zb2","hrr2"]],["INA und HIA",["zb3","hrr3"]],["HIA und Anaerob",["zb4","hrr4"]],["Obergrenze Anaerob",["zhi","hrr5"]]],src:"British Rowing und eigene Annahmen",w:"40%"}];
 function aMeta(k){return ASSUME.filter(function(a){return a[1]===k})[0]}
@@ -5574,14 +5545,20 @@ var TAB_KEYS=[].concat.apply([],A_TABS.map(aTabKeys));
 function aTabStat(t){var K=aTabKeys(t),c=K.filter(function(k){return PAR(k)!==aMeta(k)[4]}).length;return c?c+' von '+K.length+' Werten geändert':'Alle Werte auf Standard'}
 function phPrevTxt(ci){var lim=[PAR("phSprintMax"),PAR("phNormMax")+0,PAR("phLongMax")],d=[lim[0],lim[0]+1,lim[1]+1,lim[2]+1][ci],l=allocPhases(40,d),n={P1:0,P2:0,P3:0,P4:0,P5:0};l.forEach(function(x){n[x]++});return n.P1+"/"+n.P2+"/"+n.P3+"/"+n.P4+" + "+n.P5}
 function phSumTxt(c){var t=0;[1,2,3,4].forEach(function(i){t+=PAR("w"+c[0]+"P"+i)});return (Math.round(t*10)/10)+" %"}
+function phSumBad(c){var t=0;[1,2,3,4].forEach(function(i){t+=PAR("w"+c[0]+"P"+i)});return Math.abs(t-100)>0.05}
+function phWarnTxt(){var m=[];
+  PH_CL.forEach(function(c){if(phSumBad(c))m.push("Summe "+c[1]+": "+phSumTxt(c)+". Die App rechnet auf 100 % um, die Phasenlängen weichen dann von den eingegebenen Werten ab.")});
+  var a=PAR("phSprintMax"),b=PAR("phNormMax"),d=PAR("phLongMax");
+  if(!(a<b&&b<d))m.push("Die Streckengrenzen müssen aufsteigen (Sprint < Normal < Lang). Sonst fällt eine Klasse weg.");
+  return m.join(" ")}
 function aCell(k){if(!k)return '<td></td>';var a=aMeta(k);return '<td><input type="number" data-assume="'+k+'" min="'+a[5]+'" max="'+a[6]+'" step="'+a[7]+'" value="'+PAR(k)+'" aria-label="'+esc(a[2])+'" inputmode="decimal"></td>'}
-function aTabHtml(t,noRev){
+function aTabHtml(t){
   var ph=t.kind==="ph";
   return '<div class="aRow aTab" id="aTab_'+t.id+'" data-tab="'+t.id+'"><strong>'+esc(t.title)+'</strong><div class="meta">'+esc(t.note)+'</div>'+
    '<div style="overflow-x:auto"><table class="imx phtab"><tr><th style="width:'+(t.w||"30%")+'"></th>'+t.cols.map(function(c){return '<th>'+esc(c)+'</th>'}).join("")+'</tr>'+
    t.rows.map(function(r){return '<tr><td>'+esc(r[0])+'</td>'+r[1].map(aCell).join("")+'</tr>'}).join("")+
-   (ph?'<tr class="phsum"><td>Summe</td>'+PH_CL.map(function(c){return '<td data-phsum="'+c[0]+'">'+phSumTxt(c)+'</td>'}).join("")+'</tr><tr class="phprev"><td>40 Wochen</td>'+PH_CL.map(function(c,ci){return '<td data-phprev="'+ci+'">'+phPrevTxt(ci)+'</td>'}).join("")+'</tr>':'')+'</table></div>'+
-   (ph?'<div class="meta">Zeile „40 Wochen“: Vorschau der Wochen je Phase 1/2/3/4 plus Tapering bei 40 Wochen bis zur Zielregatta.</div>':'')+
+   (ph?'<tr class="phsum"><td>Summe</td>'+PH_CL.map(function(c){return '<td data-phsum="'+c[0]+'"'+(phSumBad(c)?' class="phbad"':'')+'>'+phSumTxt(c)+'</td>'}).join("")+'</tr><tr class="phprev"><td>40 Wochen</td>'+PH_CL.map(function(c,ci){return '<td data-phprev="'+ci+'">'+phPrevTxt(ci)+'</td>'}).join("")+'</tr>':'')+'</table></div>'+
+   (ph?'<div class="err" data-phwarn role="status"'+(phWarnTxt()?'':' hidden')+'>'+esc(phWarnTxt())+'</div>':'')+(ph?'<div class="meta">Zeile „40 Wochen“: Vorschau der Wochen je Phase 1/2/3/4 plus Tapering bei 40 Wochen bis zur Zielregatta.</div>':'')+
    (t.ex?'<div class="grid">'+t.ex.map(function(e){var a=aMeta(e[1]);return '<label>'+esc(e[0])+'<input type="number" data-assume="'+e[1]+'" min="'+a[5]+'" max="'+a[6]+'" step="'+a[7]+'" value="'+PAR(e[1])+'"></label>'}).join("")+'</div>':'')+
    '<div class="meta">'+(t.exNote?esc(t.exNote)+' ':'')+'<span data-badge="tab_'+t.id+'">'+aTabStat(t)+'</span> · Quelle oder Status: '+esc(t.src)+'</div>'+
    '<div class="row"><button class="btn small ghost danger" type="button" data-tabreset="'+t.id+'"'+(aTabStat(t)==="Alle Werte auf Standard"?' hidden':'')+'>Tabelle auf Standard</button></div>'+'</div>'}
@@ -5593,7 +5570,8 @@ function aGrpStat(keys){var n=keys.length,ch=keys.filter(function(k){return PAR(
 function aRefresh(){
   app.querySelectorAll("[data-areset]").forEach(function(b){var a=aMeta(b.dataset.areset);if(a&&!b.closest("[data-chgbody]"))b.hidden=PAR(a[1])===a[4]});
   A_TABS.forEach(function(t){var st=aTabStat(t),el=app.querySelectorAll('[data-badge="tab_'+t.id+'"]');el.forEach(function(e){e.textContent=st});app.querySelectorAll('[data-tabreset="'+t.id+'"]').forEach(function(b){b.hidden=st==="Alle Werte auf Standard"})});
-  PH_CL.forEach(function(c,ci){app.querySelectorAll('[data-phsum="'+c[0]+'"]').forEach(function(e){e.textContent=phSumTxt(c)});app.querySelectorAll('[data-phprev="'+ci+'"]').forEach(function(e){e.textContent=phPrevTxt(ci)})});
+  var pw=phWarnTxt();app.querySelectorAll("[data-phwarn]").forEach(function(e){e.textContent=pw;e.hidden=!pw});
+  PH_CL.forEach(function(c,ci){app.querySelectorAll('[data-phsum="'+c[0]+'"]').forEach(function(e){e.textContent=phSumTxt(c);e.classList.toggle("phbad",phSumBad(c))});app.querySelectorAll('[data-phprev="'+ci+'"]').forEach(function(e){e.textContent=phPrevTxt(ci)})});
   app.querySelectorAll("details.agrp[data-gk]").forEach(function(g){var st=g.querySelector("[data-gstat]");if(st)st.textContent=aGrpStat(g.dataset.gk.split(",").filter(Boolean));
     var rb=g.querySelector("[data-grpreset]");if(rb)rb.hidden=!g.dataset.gk.split(",").filter(Boolean).some(function(k){var a=aMeta(k);return a&&PAR(k)!==a[4]})});
   app.querySelectorAll("details.achg").forEach(function(d){var sc=d.dataset.scope,n=aChgItems(sc).length,c=d.querySelector("[data-chgn]"),bd=d.querySelector("[data-chgbody]");if(c)c.textContent=n?pl(n,"Wert","Werte"):"keine";if(bd)bd.innerHTML=aChgBody(sc)})}
@@ -5611,7 +5589,7 @@ document.addEventListener("click",function(ev){
   else if(b.dataset.tabreset){var t=A_TABS.filter(function(x){return x.id===b.dataset.tabreset})[0];if(t){n=aResetKeys(aTabKeys(t));if(msg)msg.textContent=n?pl(n,"Wert","Werte")+" auf Standard gesetzt.":""}}
   else if(b.hasAttribute("data-grpreset")&&g){n=aResetKeys((g.dataset.gk||"").split(",").filter(Boolean));if(msg)msg.textContent=n?pl(n,"Wert","Werte")+" auf Standard gesetzt.":""}
 });
-function assumeRow(a,noRev){
+function assumeRow(a){
   var ch=PAR(a[1])!==a[4],cv=PAR(a[1]),ctl;
   if(a[9])ctl='<select data-assume="'+a[1]+'">'+a[9].map(function(o){return '<option value="'+o[0]+'"'+(+o[0]===cv?' selected':'')+'>'+esc(o[1])+'</option>'}).join("")+'</select>';
   else ctl='<input type="number" data-assume="'+a[1]+'" min="'+a[5]+'" max="'+a[6]+'" step="'+a[7]+'" value="'+cv+'">';
@@ -5639,30 +5617,30 @@ function daysPickBind(p){
   pk.addEventListener("change",upd);app.querySelectorAll("[data-wd],[data-wtype]").forEach(function(b){b.addEventListener("change",upd)});upd()}
 function aSecOf(a){return ASEC[a[1]]||"alg"}
 /* Gliederung: erst individuelle Annahmen, dann die weiteren nach Allgemein, rudern, Ausdauer, Kraft, Hybrid. Die bisherigen Unterkategorien bleiben. */
-function aGroupsHtml(list,noRev){
+function aGroupsHtml(list){
   var groups=[],gm={},have={};list.forEach(function(a){have[a[1]]=1;if(!gm[a[0]]){gm[a[0]]=[];groups.push(a[0])}gm[a[0]].push(a)});
   return groups.map(function(g){
-    var tabs=A_TABS.filter(function(t){return t.grp===g&&aTabKeys(t).every(function(k){return have[k]})}),rows=[],rk=[];
-    gm[g].forEach(function(a){if(TAB_KEYS.indexOf(a[1])>=0)return;rows.push(assumeRow(a,noRev));rk.push("a:"+a[1])});
-    tabs.forEach(function(t){rows.unshift(aTabHtml(t,noRev));rk.push("a:tab_"+t.id)});
+    var tabs=A_TABS.filter(function(t){return t.grp===g&&aTabKeys(t).every(function(k){return have[k]})}),rows=[];
+    gm[g].forEach(function(a){if(TAB_KEYS.indexOf(a[1])>=0)return;rows.push(assumeRow(a))});
+    tabs.forEach(function(t){rows.unshift(aTabHtml(t))});
     var inner=rows.join("");
     if(!inner){var ot=A_TABS.filter(function(t){return aTabKeys(t).some(function(k){return gm[g].some(function(a){return a[1]===k})})})[0];
       inner='<div class="meta">Diese Werte stehen in der Tabelle „'+(ot?esc(ot.title):"")+'“'+(ot?' in der Gruppe „'+esc(ot.grp)+'“':"")+'.</div>'}
-    return aGrp(g,inner,gm[g],noRev?[]:rk)}).join("")}
-function assumeSecHtml(indOnly,noRev){
+    return aGrp(g,inner,gm[g])}).join("")}
+function assumeSecHtml(indOnly){
   var ind=ASSUME.filter(function(a){return aSecOf(a)==="ind"});
-  var h='<div class="phase" style="margin-top:6px">Individuelle Annahmen</div><div class="meta">Persönliche Werte. Jeder kann sie für den eigenen Plan ändern, auch ohne Trainer-Modus.</div>'+aGroupsHtml(ind,indOnly||noRev);
+  var h='<div class="phase" style="margin-top:6px">Individuelle Annahmen</div><div class="meta">Persönliche Werte. Jeder kann sie für den eigenen Plan ändern, auch ohne Trainer-Modus.</div>'+aGroupsHtml(ind);
   if(indOnly)return h;
   h+='<div class="phase" style="margin-top:12px">Weitere Annahmen</div>';
   ["alg","rud","aus","kra","hyb"].forEach(function(sec){
     var L=ASSUME.filter(function(a){return aSecOf(a)===sec});if(!L.length)return;
-    h+='<div class="phase" style="margin-top:8px">'+esc(ASEC_NAMES[sec])+'</div>'+aGroupsHtml(L,!!noRev)});
+    h+='<div class="phase" style="margin-top:8px">'+esc(ASEC_NAMES[sec])+'</div>'+aGroupsHtml(L)});
   return h}
-function aGrp(g,inner,list,rk){var keys=list?list.map(function(a){return a[1]}):[],n=keys.length;rk=rk||[];
+function aGrp(g,inner,list){var keys=list?list.map(function(a){return a[1]}):[];
   var eff=/^Plan:|^Alter/.test(g)?'Wirkt auf den Plan erst nach „Ab nächster Woche neu berechnen“ bzw. nach neuer Planerstellung.':'Wirkt sofort.';
   var tools='<div class="gtools"><button type="button" class="btn small ghost danger" data-grpreset hidden>Gruppe auf Standard</button></div>';
-  return '<details class="agrp" data-gn="'+esc(g)+'" data-gk="'+keys.join(",")+'" data-grk="'+rk.join(",")+'"><summary><strong>'+esc(g)+'</strong> <span class="meta" data-gstat>'+aGrpStat(keys)+'</span> <span class="meta" data-gcnt></span></summary><div class="meta">'+eff+'</div>'+tools+inner+'</details>'}
-function aFltHtml(noRev){return '<div class="aflt"><label>Annahmen durchsuchen (Name, Kategorie, Quelle)<input type="search" data-aq placeholder="z. B. Alter, Entlastung, Kraft, Phase 3" autocomplete="off"></label><label class="dchk"><input type="checkbox" data-ach>nur geänderte Werte</label>'+'</div><div class="meta" data-anone hidden>Keine Annahme passt zum Filter.</div>'}
+  return '<details class="agrp" data-gn="'+esc(g)+'" data-gk="'+keys.join(",")+'"><summary><strong>'+esc(g)+'</strong> <span class="meta" data-gstat>'+aGrpStat(keys)+'</span> <span class="meta" data-gcnt></span></summary><div class="meta">'+eff+'</div>'+tools+inner+'</details>'}
+function aFltHtml(){return '<div class="aflt"><label>Annahmen durchsuchen (Name, Kategorie, Quelle)<input type="search" data-aq placeholder="z. B. Alter, Entlastung, Kraft, Phase 3" autocomplete="off"></label><label class="dchk"><input type="checkbox" data-ach>nur geänderte Werte</label>'+'</div><div class="meta" data-anone hidden>Keine Annahme passt zum Filter.</div>'}
 function aNorm(t){return String(t==null?"":t).toLowerCase().replace(/ä/g,"a").replace(/ö/g,"o").replace(/ü/g,"u").replace(/ß/g,"ss")}
 function aFilter(box){
   var qs=aNorm(box.querySelector("[data-aq]").value).split(/[^a-z0-9%]+/).filter(Boolean),q=qs.length>0,ch=box.querySelector("[data-ach]").checked,any=false;
@@ -5708,15 +5686,14 @@ function devToggleHtml(){if(!devAllowed())return "";return '<div class="card" id
 function bindAssumeRows(){app.querySelectorAll("[data-assume]").forEach(function(inp){inp.onchange=function(){var m=assumeChange(inp),e=document.getElementById("devMsg");if(e)e.textContent=m||""}})}
 function myAssumeHtml(){
   var ind=ASSUME.filter(function(a){return aSecOf(a)==="ind"}),ch=ind.filter(function(a){return PAR(a[1])!==a[4]}).length;
-  return '<div class="card" id="myA"><div class="row between"><h2>Meine Annahmen</h2><span class="meta">'+pl(ind.length,"Wert","Werte")+(ch?', '+ch+' geändert':'')+'</span></div>'+aFltHtml(true)+aChgHtml("ind","my")+
-   '<div class="meta">Diese Werte gelten nur für deinen eigenen Plan. Änderungen an Plan-Werten wirken nach „Ab nächster Woche neu berechnen“ oder nach neuer Planerstellung.</div>'+aGroupsHtml(ind,true)+
+  return '<div class="card" id="myA"><div class="row between"><h2>Meine Annahmen</h2><span class="meta">'+pl(ind.length,"Wert","Werte")+(ch?', '+ch+' geändert':'')+'</span></div>'+aFltHtml()+aChgHtml("ind","my")+
+   '<div class="meta">Diese Werte gelten nur für deinen eigenen Plan. Änderungen an Plan-Werten wirken nach „Ab nächster Woche neu berechnen“ oder nach neuer Planerstellung.</div>'+aGroupsHtml(ind)+
    '<div class="row"><button class="btn small ghost danger" type="button" id="myAReset">Meine Annahmen auf Standard</button></div><div class="meta" id="devMsg" role="status"></div></div>'}
 function bindMyAssume(){
   bindAssumeRows();
   var r=document.getElementById("myAReset");if(r)r.onclick=function(){
     if(!r.dataset.sure){r.dataset.sure="1";r.textContent="Wirklich zurücksetzen?";return}
     var P0=Object.assign({},S.par||{});ASSUME.forEach(function(a){if(aSecOf(a)==="ind")delete P0[a[1]]});dvSet("par",P0);applyZoneBounds();applyIllness();persist();if(location.hash==='#start')viewStart();else viewOptionen()}}
-function aGrpPlaceholder(){}
 function bindDev(){
   var on=document.getElementById("devOn");if(!on)return;
   on.onchange=function(){S.dev.on=on.checked;persist();rerender()};
@@ -5755,9 +5732,6 @@ function bindDev(){
 var REL_TXT={friend:"Freund",trainer:"Trainer",athlete:"Sportler"};
 function visTr(){return !!SES&&SRV.links(SES).some(function(l){return l.rel==="trainer"})&&(((S.share&&S.share.tr&&S.share.tr.mode)||0)>0)}
 function relChip(rel){return '<span class="chip" style="background:var(--muted)">'+(REL_TXT[rel]||rel)+'</span>'}
-var SHARE_MODES=[[1,"Alles","alle Einheiten mit allen Inhalten, auch Puls, Belastungsempfinden, Zufriedenheit und Notizen"],[2,"Begrenzt","ohne Puls, Belastungsempfinden, Zufriedenheit und Notizen"],[3,"Nur Abschluss","nur Name, Dauer und Datum der Einheit"]];
-var AVAIL_MODES=[[0,"Nichts teilen","niemand sieht Krankheit, Verletzung oder Urlaub"],[1,"Nur das Nötigste","nur von bis, ohne Grund"],[2,"Alle Infos","Art, Zeitraum und Notiz"]];
-function radioRows(name,list,cur){return list.map(function(m){return '<label class="dchk"><input type="radio" name="'+name+'" value="'+m[0]+'"'+(m[0]===cur?' checked':'')+'><span><strong>'+m[1]+'</strong>: '+m[2]+'</span></label>'}).join("")}
 /* Kommentare: oeffentlich fuer alle, die die Einheit sehen koennen */
 function cmtHtml(owner,entryId,always){
   if(!SES)return "";
@@ -5842,15 +5816,6 @@ function askWhy(cb){
   document.getElementById("whyNo").onclick=close;
   document.getElementById("whyOk").onclick=function(){var v=document.getElementById("whyT").value.trim();if(v.length<3){document.getElementById("whyE").textContent="Bitte einen kurzen Hinweis eingeben.";return}close();cb(v)};
   document.getElementById("whyT").focus()}
-function evOvHtml(o){
-  if(!o)return '';
-  var ev=o.ev,L={yes:"Zusage",no:"Absage","":"offen"};
-  return '<div class="card" style="background:var(--accent-soft)"><strong>Übersicht zum Termin</strong>'+
-   (ev.unit?'<div class="meta">Einheit: '+esc(unitText(ev.unit))+'</div>':'<div class="meta">Dem Termin ist keine Einheit zugewiesen.</div>')+
-   '<div class="meta num">Zusagen '+o.yes+', Absagen '+o.no+', ohne Antwort '+o.open+'</div>'+
-   o.rows.map(function(r){return '<div class="row between"><span><strong>'+esc(r.name)+'</strong> <span class="meta">'+L[r.resp]+(r.late?' (kurzfristig'+(r.why?': '+esc(r.why):'')+')':'')+(r.att==="present"?', war dabei':r.att==="absent"?', war nicht dabei':'')+'</span>'+(r.away?' <span class="chip" style="background:var(--danger);color:var(--bg)">'+esc(r.away)+'</span>':'')+'</span>'+
-     (r.connected?'<span class="meta">'+(r.plan?'Plan: '+esc(r.plan)+'. ':'Plan: nichts an diesem Tag. ')+(r.pct!=null?'Woche '+r.pct+' %. ':'')+(ev.unit?(r.hasEv?'Einheit im Plan.':(r.resp==="yes"?'Einheit noch nicht im Plan.':'')):'')+'</span>':'<span class="meta">kein Sportler von dir</span>')+'</div>'}).join("")+
-   '<div class="meta">Plan und Wochenstand siehst du nur bei deinen eigenen Sportlern. Verhinderungen siehst du immer, den Grund nur nach Freigabe.</div></div>'}
 function timeSel(id,val,blank,lab){
   var h=val?val.slice(0,2):"",m=val?val.slice(3,5):"",ho='<option value="">'+(blank||"–")+'</option>',mo='',i;
   for(i=0;i<24;i++)ho+='<option value="'+pad(i)+'"'+(pad(i)===h?' selected':'')+'>'+pad(i)+'</option>';
@@ -6029,7 +5994,6 @@ function bindCal(me){
   app.querySelectorAll("[data-evdelx]").forEach(function(b){b.onclick=function(){mem.calDel=null;calRv()}});
   app.querySelectorAll("[data-evdel]").forEach(function(b){b.onclick=function(){var p=b.dataset.evdel.split("|");SRV.delEvent(me.id,p[0],b.dataset.all==="1"?"":p[1]);mem.calDel=null;refreshPlan();calRv();toast("Termin gelöscht.")}});bindEv(me)}
 /* ---------- Mitteilungen ---------- */
-var NOTE_TYPES=[["comment","Kommentare zu meinen Einheiten"],["conn","Verbindungsanfragen"],["plan","Änderungen an meinem Plan durch Trainer"],["event","Neue und geänderte Vereinstermine (für meine Gruppen)"],["cancel","Absagen und Verlegungen von Terminen"],["remind","Erinnerungen an Termine"],["att","Abfrage zur Anwesenheit nach einem Termin"],["late","Kurzfristige Absagen (für Trainer und Ersteller)"],["group","Aufnahme in eine Gruppe"],["rsvp","Zu- und Absagen zu meinen Terminen"],["ask","Fragen von Sportlern (für Trainer)"],["answer","Antworten auf meine Fragen an Trainer"],["race","Wettkampfinfos von Trainern"],["miss","Hinweis, wenn Sportler weniger als geplant trainieren (nur Trainer)"]];
 function goLink(l){
   if(["feed","kal","verb","sportler","msg","grp","adm","verein"].indexOf(l)>=0){mem.akt=l;if(location.hash==="#aktiv/"+l)viewAktiv();else location.hash="#aktiv/"+l}
   else if(l==="check"||l==="plan"||l==="optionen"||l==="heute")location.hash="#"+l}
@@ -6330,23 +6294,6 @@ window.__rtData={exportAll:exportAll,deleteAll:deleteAll};
 window.__rtT={genPlan:genPlan,S:S,mem:mem,route:route};
 window.__rtAdm={defaultCat:function(){return JSON.parse(DEFAULT_CAT)},catLen:function(){return CATALOG.length},setCat:function(c){CATALOG=c.iv;KRAFT=c.kraft;EGUE=c.egue;KFOK=c.kfok||KFOK;RV_STEPS=c.rv;if(c.st)STRETCH=c.st;deriveAll();saveCat()},regs:regPresets};
 window.__rtImp={parseC2:parseC2,parseTCX:parseTCX,parseGPX:parseGPX,dup:impDup,warn:ciWarn};
-function notifHtml(open){
-  var me=SRV.me();
-  if(!me)return '<details class="fold card" id="notifCard" data-k="notif"'+(open?' open':'')+'><summary><h2>Benachrichtigungen</h2></summary><div class="foldbody"><div class="meta">Benachrichtigungen gibt es mit einem Konto. Melde dich dafür an.</div></div></details>';
-  var n=(S.profile&&S.profile.notif)||{},perm=typeof Notification==="undefined"?"nicht unterstützt":Notification.permission;
-  return '<details class="fold card" id="notifCard" data-k="notif"'+(open?' open':'')+'><summary><h2>Benachrichtigungen</h2><span class="meta">'+(n.sys&&perm==="granted"?'App und System':'in der App')+'</span></summary><div class="foldbody">'+
-   '<div class="meta">Mitteilungen findest du über die Glocke oben. Wähle, worüber du informiert wirst.</div>'+
-   NOTE_TYPES.filter(function(t){return t[0]!=="miss"||SRV.isTrainer(me.id)}).map(function(t){return '<label class="dchk"><input type="checkbox" data-notif="'+t[0]+'"'+(n[t[0]]!==false?' checked':'')+'>'+t[1]+'</label>'}).join("")+
-   '<div class="grid"><div><strong>System-Benachrichtigungen</strong><div class="meta">Status: '+(perm==="granted"?(n.sys?'aktiv':'erlaubt, aber ausgeschaltet'):perm==="denied"?'im Browser blockiert':perm==="default"?'noch nicht erlaubt':perm)+'</div></div>'+
-   '<div>'+(perm==="granted"?'<button class="btn small ghost" type="button" id="notifSys">'+(n.sys?'Ausschalten':'Einschalten')+'</button>':perm==="default"?'<button class="btn small" type="button" id="notifSys">Erlauben</button>':'')+'</div></div>'+
-   '<div class="meta">Im Prototyp erscheinen System-Meldungen nur, solange die App geöffnet ist. Echte Push-Nachrichten bei geschlossener App brauchen den Server (Web-Push) und die auf dem Handy installierte Web-App.</div></div></details>'}
-function bindNotif(){
-  app.querySelectorAll("[data-notif]").forEach(function(c){c.onchange=function(){S.profile.notif=S.profile.notif||{};S.profile.notif[c.dataset.notif]=c.checked;persist();toast("Gespeichert.")}});
-  var b=document.getElementById("notifSys");if(b)b.onclick=function(){
-    S.profile.notif=S.profile.notif||{};
-    if(typeof Notification==="undefined")return;
-    if(Notification.permission==="granted"){S.profile.notif.sys=!S.profile.notif.sys;persist();rerender();return}
-    Notification.requestPermission().then(function(p){S.profile.notif.sys=p==="granted";persist();rerender()})}}
 /* ---------- Trainer: Wochenuebersicht, Warnung bei Unterschreitung, Gruppenaktionen ---------- */
 function trainerAlerts(me){
   if(!me||!SRV.isTrainer(me.id))return;
@@ -6702,7 +6649,7 @@ function cfgCardHtml(){
   ASSUME.forEach(function(a){if(!gm[a[0]]){gm[a[0]]=[];gs.push(a[0])}gm[a[0]].push(a)});
   return '<details class="fold card" id="cfgA" data-k="cfgA"'+(foldOpen2("cfgA",false)?' open':'')+'><summary><h2>Annahmen für '+esc(c.name)+'</h2><span class="meta" id="cfgSum">'+(n?pl(n,"Wert","Werte")+' geändert':'alle auf Standard')+'</span></summary><div class="foldbody">'+
    '<div class="meta">Diese Werte gelten nur für den Plan von '+esc(c.name)+'. Die individuellen Annahmen kann auch '+esc(c.name)+' selbst unter „Meine Annahmen“ ändern, die weiteren nur du. Jede Änderung steht im Änderungsprotokoll. Werte der Plan-Kategorien wirken erst nach „Ab nächster Woche neu berechnen“, alle anderen sofort.</div><div class="row"><button class="btn small ghost danger" type="button" id="cfgReset">Alle Annahmen auf Standard zurücksetzen</button></div>'+presHtml()+
-   aFltHtml(true)+assumeSecHtml(false,true)+
+   aFltHtml()+assumeSecHtml(false)+
    '<div class="err" id="cfgErr" role="alert"></div>'+cfgCopyHtml()+
    '<div class="row"><button class="btn small" type="button" id="cfgText">Annahmen als Text kopieren</button></div></div></details>'}
 function bindCfg(){
