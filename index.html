@@ -186,7 +186,7 @@ details.wk summary::-webkit-details-marker{display:none}
 .banner.alert{background:color-mix(in srgb,#e5484d 22%,var(--surface));border-left:4px solid #e5484d}
 details.more{border:1px dashed var(--line2);border-radius:10px;padding:8px 10px}details.more>summary{cursor:pointer;font-weight:600}details.more[open]>summary{margin-bottom:10px}details.more>.mbody{display:flex;flex-direction:column;gap:12px}
 table.phtab{width:100%;table-layout:fixed;border-collapse:collapse}table.phtab input{width:100%;min-width:0;padding:8px 2px;text-align:center;font-size:14px}table.phtab th,table.phtab td{padding:4px 2px;text-align:center;font-size:13px}table.phtab th{font-size:12px}table.phtab th:first-child,table.phtab td:first-child{text-align:left;width:26%}table.phtab tr.phsum td{font-weight:600;border-top:1px solid var(--line)}
-.gtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gtools:not(:has(:not([hidden]))){display:none}.chgrow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}details.achg>summary{cursor:pointer}details.achg{padding:8px 0}table.phtab tr.phprev td{color:var(--muted,inherit);font-size:12px}
+.gtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gtools:not(:has(:not([hidden]))){display:none}.chgrow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}details.achg>summary{cursor:pointer}details.achg{padding:8px 0}table.phtab td.phbad{color:var(--danger);font-weight:700}table.phtab tr.phprev td{color:var(--muted,inherit);font-size:12px}
 details.agrp{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--line)}details.agrp>summary{cursor:pointer}details.agrp[open]>summary{margin-bottom:6px}
 .aflt{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.aflt label{flex:1;min-width:180px}
 .obrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
@@ -1028,7 +1028,8 @@ function selfTest(){
     ["Feste Tage ohne optionale Tage: optional auf Pflichttage",{pick:true,days:[0,2,4,5],optDays:[],nDays:4,daysMax:4,hours:6,hoursMax:9,sessions:4,sessTotal:6,lvl:1,regs:[rg(30)],chk:{days:1}}],
     ["Kraftraum, Fahrrad nur outdoor: im Winter kein Rad",{hours:6,hoursMax:8,sessions:5,sessTotal:6,lvl:2,eq:{ergo:true,boot:true,kraft:true,rad:false,radO:true,lauf:false},regs:[rg(30)],chk:{bike:1,kr:1}}],
     ["Schwerpunkt Hybrid, Fahrrad nur outdoor: im Winter kein Rad",{focus:"hybrid",goal:"aufbau",hours:6,hoursMax:8,sessions:6,sessTotal:7,lvl:1,eq:{ergo:true,boot:false,kraft:true,rad:false,radO:true,lauf:false},regs:[],chk:{bike:1}}],
-    ["Ohne Kraftraum: EGÜ statt Kraft",{hours:6,hoursMax:8,sessions:5,sessTotal:6,lvl:2,eq:{ergo:true,boot:true,kraft:false,rad:true,radO:true,lauf:true},regs:[rg(30)],chk:{kr:1}}]];
+    ["Ohne Kraftraum: EGÜ statt Kraft",{hours:6,hoursMax:8,sessions:5,sessTotal:6,lvl:2,eq:{ergo:true,boot:true,kraft:false,rad:true,radO:true,lauf:true},regs:[rg(30)],chk:{kr:1}}],
+    ["Unter Masters-Alter (30): Kraftzahl nur nach Jahreszeit",{age:30,hours:6,hoursMax:8,sessions:5,sessTotal:6,lvl:2,regs:[rg(30)],chk:{kr:1}}]];
   C.forEach(function(cs){
     var o0=Object.assign({},cs[1]),chk=o0.chk||{};delete o0.chk;
     var c=Object.assign(defaultCfg(),o0),msgs=[],p;
@@ -1054,7 +1055,7 @@ function selfTest(){
           if(x.opt&&!onM&&!onO)bad.dt++;
           if(x.opt&&onM&&od2.length&&od2.some(function(d){return (cn[d]||0)<2}))bad.dt++})}
       if(chk.kr&&!exc){var nk=w.sessions.filter(function(x){return !x.opt&&(x.kind==="KR"||x.kind==="EGUE")}).length;
-        if(nk!==krCount(c.sessions,w._win))bad.kr++;
+        if(nk!==ageKrMin(krCount(c.sessions,w._win),w.ph,c.sessions,ageOn(c)?ageBand(c.age):0))bad.kr++;
         if(!gym&&w.sessions.some(function(x){return !x.opt&&x.kind==="KR"}))bad.kr++;
         if(gym&&w.note!=="Entlastungswoche"&&w.sessions.some(function(x){return !x.opt&&x.kind==="EGUE"}))bad.eg++}
       if(chk.bike)w.sessions.forEach(function(x){if(x.mode==="rad"&&w._win&&!(c.eq.rad&&x.rv==="i"))bad.bk++})});
@@ -5549,7 +5550,7 @@ var PH_NAMES=["1 Grundlagen","2 Vorbereitung","3 Aufbau","4 Wettkampf"];
 function aKeys4(pre,suf){return [1,2,3,4].map(function(i){return pre+i+(suf||"")})}
 var A_TABS=[
  {id:"ph",grp:"Plan: Phasen und Tapering",imp:1,kind:"ph",title:"Phasenlängen nach Zielstrecke",
-  note:"Anteil der Wochen vor dem Tapering je Phase in Prozent. Die Summe je Spalte muss nicht 100 ergeben, die App rechnet auf 100 % um. Die Klasse richtet sich nach der Strecke des Hauptrennens der Zielregatta.",
+  note:"Anteil der Wochen vor dem Tapering je Phase in Prozent. Die Summe je Spalte sollte 100 ergeben, sonst rechnet die App auf 100 % um und zeigt eine Warnung. Die Klasse richtet sich nach der Strecke des Hauptrennens der Zielregatta.",
   cols:PH_CL.map(function(c){return c[1]}),rows:[1,2,3,4].map(function(i){return [PH_NAMES[i-1],PH_CL.map(function(c){return "w"+c[0]+"P"+i})]}),
   ex:[["Sprint bis (m)","phSprintMax"],["Normal bis (m)","phNormMax"],["Lang bis (m)","phLongMax"]],exNote:"Darüber gilt Marathon.",src:"Vorgabe des Trainers.",w:"26%"},
  {id:"ma",grp:"Alter: Masters",imp:1,title:"Masters-Stufen",
@@ -5574,14 +5575,20 @@ var TAB_KEYS=[].concat.apply([],A_TABS.map(aTabKeys));
 function aTabStat(t){var K=aTabKeys(t),c=K.filter(function(k){return PAR(k)!==aMeta(k)[4]}).length;return c?c+' von '+K.length+' Werten geändert':'Alle Werte auf Standard'}
 function phPrevTxt(ci){var lim=[PAR("phSprintMax"),PAR("phNormMax")+0,PAR("phLongMax")],d=[lim[0],lim[0]+1,lim[1]+1,lim[2]+1][ci],l=allocPhases(40,d),n={P1:0,P2:0,P3:0,P4:0,P5:0};l.forEach(function(x){n[x]++});return n.P1+"/"+n.P2+"/"+n.P3+"/"+n.P4+" + "+n.P5}
 function phSumTxt(c){var t=0;[1,2,3,4].forEach(function(i){t+=PAR("w"+c[0]+"P"+i)});return (Math.round(t*10)/10)+" %"}
+function phSumBad(c){var t=0;[1,2,3,4].forEach(function(i){t+=PAR("w"+c[0]+"P"+i)});return Math.abs(t-100)>0.05}
+function phWarnTxt(){var m=[];
+  PH_CL.forEach(function(c){if(phSumBad(c))m.push("Summe "+c[1]+": "+phSumTxt(c)+". Die App rechnet auf 100 % um, die Phasenlängen weichen dann von den eingegebenen Werten ab.")});
+  var a=PAR("phSprintMax"),b=PAR("phNormMax"),d=PAR("phLongMax");
+  if(!(a<b&&b<d))m.push("Die Streckengrenzen müssen aufsteigen (Sprint < Normal < Lang). Sonst fällt eine Klasse weg.");
+  return m.join(" ")}
 function aCell(k){if(!k)return '<td></td>';var a=aMeta(k);return '<td><input type="number" data-assume="'+k+'" min="'+a[5]+'" max="'+a[6]+'" step="'+a[7]+'" value="'+PAR(k)+'" aria-label="'+esc(a[2])+'" inputmode="decimal"></td>'}
 function aTabHtml(t,noRev){
   var ph=t.kind==="ph";
   return '<div class="aRow aTab" id="aTab_'+t.id+'" data-tab="'+t.id+'"><strong>'+esc(t.title)+'</strong><div class="meta">'+esc(t.note)+'</div>'+
    '<div style="overflow-x:auto"><table class="imx phtab"><tr><th style="width:'+(t.w||"30%")+'"></th>'+t.cols.map(function(c){return '<th>'+esc(c)+'</th>'}).join("")+'</tr>'+
    t.rows.map(function(r){return '<tr><td>'+esc(r[0])+'</td>'+r[1].map(aCell).join("")+'</tr>'}).join("")+
-   (ph?'<tr class="phsum"><td>Summe</td>'+PH_CL.map(function(c){return '<td data-phsum="'+c[0]+'">'+phSumTxt(c)+'</td>'}).join("")+'</tr><tr class="phprev"><td>40 Wochen</td>'+PH_CL.map(function(c,ci){return '<td data-phprev="'+ci+'">'+phPrevTxt(ci)+'</td>'}).join("")+'</tr>':'')+'</table></div>'+
-   (ph?'<div class="meta">Zeile „40 Wochen“: Vorschau der Wochen je Phase 1/2/3/4 plus Tapering bei 40 Wochen bis zur Zielregatta.</div>':'')+
+   (ph?'<tr class="phsum"><td>Summe</td>'+PH_CL.map(function(c){return '<td data-phsum="'+c[0]+'"'+(phSumBad(c)?' class="phbad"':'')+'>'+phSumTxt(c)+'</td>'}).join("")+'</tr><tr class="phprev"><td>40 Wochen</td>'+PH_CL.map(function(c,ci){return '<td data-phprev="'+ci+'">'+phPrevTxt(ci)+'</td>'}).join("")+'</tr>':'')+'</table></div>'+
+   (ph?'<div class="err" data-phwarn role="status"'+(phWarnTxt()?'':' hidden')+'>'+esc(phWarnTxt())+'</div>':'')+(ph?'<div class="meta">Zeile „40 Wochen“: Vorschau der Wochen je Phase 1/2/3/4 plus Tapering bei 40 Wochen bis zur Zielregatta.</div>':'')+
    (t.ex?'<div class="grid">'+t.ex.map(function(e){var a=aMeta(e[1]);return '<label>'+esc(e[0])+'<input type="number" data-assume="'+e[1]+'" min="'+a[5]+'" max="'+a[6]+'" step="'+a[7]+'" value="'+PAR(e[1])+'"></label>'}).join("")+'</div>':'')+
    '<div class="meta">'+(t.exNote?esc(t.exNote)+' ':'')+'<span data-badge="tab_'+t.id+'">'+aTabStat(t)+'</span> · Quelle oder Status: '+esc(t.src)+'</div>'+
    '<div class="row"><button class="btn small ghost danger" type="button" data-tabreset="'+t.id+'"'+(aTabStat(t)==="Alle Werte auf Standard"?' hidden':'')+'>Tabelle auf Standard</button></div>'+'</div>'}
@@ -5593,7 +5600,8 @@ function aGrpStat(keys){var n=keys.length,ch=keys.filter(function(k){return PAR(
 function aRefresh(){
   app.querySelectorAll("[data-areset]").forEach(function(b){var a=aMeta(b.dataset.areset);if(a&&!b.closest("[data-chgbody]"))b.hidden=PAR(a[1])===a[4]});
   A_TABS.forEach(function(t){var st=aTabStat(t),el=app.querySelectorAll('[data-badge="tab_'+t.id+'"]');el.forEach(function(e){e.textContent=st});app.querySelectorAll('[data-tabreset="'+t.id+'"]').forEach(function(b){b.hidden=st==="Alle Werte auf Standard"})});
-  PH_CL.forEach(function(c,ci){app.querySelectorAll('[data-phsum="'+c[0]+'"]').forEach(function(e){e.textContent=phSumTxt(c)});app.querySelectorAll('[data-phprev="'+ci+'"]').forEach(function(e){e.textContent=phPrevTxt(ci)})});
+  var pw=phWarnTxt();app.querySelectorAll("[data-phwarn]").forEach(function(e){e.textContent=pw;e.hidden=!pw});
+  PH_CL.forEach(function(c,ci){app.querySelectorAll('[data-phsum="'+c[0]+'"]').forEach(function(e){e.textContent=phSumTxt(c);e.classList.toggle("phbad",phSumBad(c))});app.querySelectorAll('[data-phprev="'+ci+'"]').forEach(function(e){e.textContent=phPrevTxt(ci)})});
   app.querySelectorAll("details.agrp[data-gk]").forEach(function(g){var st=g.querySelector("[data-gstat]");if(st)st.textContent=aGrpStat(g.dataset.gk.split(",").filter(Boolean));
     var rb=g.querySelector("[data-grpreset]");if(rb)rb.hidden=!g.dataset.gk.split(",").filter(Boolean).some(function(k){var a=aMeta(k);return a&&PAR(k)!==a[4]})});
   app.querySelectorAll("details.achg").forEach(function(d){var sc=d.dataset.scope,n=aChgItems(sc).length,c=d.querySelector("[data-chgn]"),bd=d.querySelector("[data-chgbody]");if(c)c.textContent=n?pl(n,"Wert","Werte"):"keine";if(bd)bd.innerHTML=aChgBody(sc)})}
