@@ -5,8 +5,8 @@ Der Test öffnet index.html im Browser (ohne Netzwerk) und prüft:
   1. Die App lädt ohne JavaScript-Fehler.
   2. Der eingebaute Selbsttest des Plan-Generators besteht vollständig.
   3. Die Annahmen-Tabellen sind da, die Prüffunktion ist entfernt.
-  4. Die Warnungen in der Phasentabelle erscheinen und verschwinden wieder.
-  5. manifest.webmanifest ist gültiges JSON, sw.js ist vorhanden.
+  4. Die Warnungen in der Phasentabelle und bei den Zonengrenzen erscheinen und verschwinden wieder.
+  5. manifest.webmanifest ist gültiges JSON, sw.js ist vorhanden, App-Version und Cache-Name stimmen überein.
 Bei einem Fehler endet das Skript mit Exit-Code 1.
 """
 import json
@@ -35,7 +35,13 @@ def set_value(page, selector, value):
 
 def phase_warning(page):
     return page.evaluate(
-        "()=>{var w=document.querySelector('#aTab_ph [data-phwarn]');return w&&!w.hidden?w.textContent:''}"
+        "()=>{var w=document.querySelector('[data-tabwarn=ph]');return w&&!w.hidden?w.textContent:''}"
+    )
+
+
+def zone_warning(page):
+    return page.evaluate(
+        "()=>{var w=document.querySelector('[data-tabwarn=hf]');return w&&!w.hidden?w.textContent:''}"
     )
 
 
@@ -67,7 +73,7 @@ def main():
         txt = page.inner_text("#stOut")
         m = re.search(r"(\d+) von (\d+) Testfällen bestanden", txt)
         ok_n, all_n = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
-        check("Selbsttest des Plan-Generators", bool(m) and ok_n == all_n and all_n >= 16, f"{ok_n} von {all_n}")
+        check("Selbsttest des Plan-Generators", bool(m) and ok_n == all_n and all_n >= 20, f"{ok_n} von {all_n}")
 
         # 3. Annahmen im Trainer-Modus
         page.evaluate("()=>{location.hash='#optionen/trainer'}")
@@ -95,6 +101,34 @@ def main():
         set_value(page, "#aTab_ph input[data-assume=phSprintMax]", 999)
         set_value(page, "#aTab_ph input[data-assume=phNormMax]", 4999)
         check("Streckengrenzen wieder in Ordnung", phase_warning(page) == "")
+        # 4b. Warnung bei den Zonengrenzen
+        check("Zonengrenzen: Standardwerte ohne Warnung", zone_warning(page) == "")
+        # Maximalpuls-Grenzen korrigiert die App selbst, bei der Herzfrequenzreserve warnt sie.
+        set_value(page, "#aTab_hf input[data-assume=hrr2]", 60)
+        w = zone_warning(page)
+        check("Zonengrenzen Reserve: nicht aufsteigend warnt", "Herzfrequenzreserve" in w and "aufsteigen" in w, w[:60])
+        page.evaluate("()=>document.querySelector('#aTab_hf [data-tabreset]').click()")
+        page.wait_for_timeout(300)
+        if page.locator("#cfmOk").count():
+            page.click("#cfmOk")
+            page.wait_for_timeout(300)
+        check("Zonengrenzen: nach Zurücksetzen ohne Warnung", zone_warning(page) == "")
+
+        # 4c. Alte Prüfdaten (rev) werden beim Start entfernt, im Gerätespeicher und im Vereinsspeicher
+        page2 = browser.new_page()
+        page2.route(re.compile(r"^https?://"), lambda r: r.abort())
+        page2.add_init_script(
+            "try{if(!localStorage.getItem('rt_done_once')){localStorage.setItem('rt_done_once','1');"
+            "localStorage.setItem('rt_ob',JSON.stringify({done:true}));"
+            "localStorage.setItem('rt_dev',JSON.stringify({on:false,rev:{'a:maxInt':{ok:true,note:'Test'}}}));"
+            "localStorage.setItem('rts_club',JSON.stringify({par:{},rev:{'a:maxInt':{ok:true}}}))}}catch(e){}"
+        )
+        page2.goto(URL + "#heute", wait_until="domcontentloaded")
+        page2.wait_for_timeout(800)
+        left = page2.evaluate(
+            "()=>[JSON.parse(localStorage.getItem('rt_dev')||'{}').rev,JSON.parse(localStorage.getItem('rts_club')||'{}').rev]"
+        )
+        check("Alte Prüfdaten (rev) sind entfernt", left == [None, None], str(left))
         browser.close()
 
     # 5. Dateien der App
@@ -104,6 +138,14 @@ def main():
     except Exception as e:  # noqa: BLE001
         check("manifest.webmanifest ist gültiges JSON", False, str(e))
     check("sw.js vorhanden", (ROOT / "sw.js").is_file())
+    # Version der App und Name des Zwischenspeichers müssen übereinstimmen (sonst bleibt die alte App im Cache)
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    sw = (ROOT / "sw.js").read_text(encoding="utf-8")
+    v1 = re.search(r'APP_VER="([^"]+)"', html)
+    v2 = re.search(r'CACHE="ruder-trainer-([^"]+)"', sw)
+    check("App-Version und Cache-Name in sw.js stimmen überein",
+          bool(v1 and v2 and v1.group(1) == v2.group(1)),
+          f"App {v1.group(1) if v1 else '?'}, Cache {v2.group(1) if v2 else '?'}")
 
     print()
     if fails:

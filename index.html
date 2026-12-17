@@ -348,7 +348,7 @@ function load(k,d){try{var v=localStorage.getItem(PFX+k);return v?JSON.parse(v):
 var DEAD=false;
 function save(k,v){if(DEAD)return;try{localStorage.setItem(PFX+k,JSON.stringify(v))}catch(e){window.__rtStore&&window.__rtStore.fail()}window.__rtStore&&window.__rtStore.changed()}
 /* Vereinsweite Einstellungen des Trainer-Modus (Annahmen, Lobtexte, Pruefstatus, Verletzungsmatrix, persoenliche Lobtexte). Nur Trainer duerfen schreiben. */
-function clubLoad(){var d={par:{},praise:{},rev:{},inj:null,pp:{}},o=null;try{o=JSON.parse(localStorage.getItem("rts_club"))}catch(e){}if(o)Object.keys(o).forEach(function(k){d[k]=o[k]});return d}
+function clubLoad(){var d={par:{},praise:{},inj:null,pp:{}},o=null;try{o=JSON.parse(localStorage.getItem("rts_club"))}catch(e){}if(o)Object.keys(o).forEach(function(k){d[k]=o[k]});return d}
 var CLUB=SES?clubLoad():null;
 function dvGet(f){if(f==="par")return S.par;if(SES)return CLUB[f];return S.dev[f]}
 function dvSet(f,v){if(f==="par"){S.par=v;persist();return}if(SES){if(!SRV.isTrainer(SES))return;CLUB[f]=v;try{localStorage.setItem("rts_club",JSON.stringify(CLUB))}catch(e){}}else{if(f==="par")S.par=v;else S.dev[f]=v;persist()}}
@@ -480,6 +480,10 @@ function seed(){
   if(S.cfg&&S.cfg.eq&&S.cfg.eq.radO===undefined)S.cfg.eq.radO=!!S.cfg.eq.rad;
   if(S.cfg&&S.cfg.nDays==null){S.cfg.nDays=(S.cfg.days||[]).length;S.cfg.pick=!!(S.cfg.days&&S.cfg.days.length)}
   if(S.cfg&&S.cfg.daysMax==null)S.cfg.daysMax=S.cfg.nDays;
+  /* Alte Prüfdaten (Häkchen und Notizen „fachlich geprüft“) entfernen, auf dem Gerät und im Vereinsspeicher */
+  if(S.dev&&S.dev.rev!==undefined)delete S.dev.rev;
+  if(CLUB&&CLUB.rev!==undefined)delete CLUB.rev;
+  try{var cl=JSON.parse(localStorage.getItem("rts_club"));if(cl&&cl.rev!==undefined){delete cl.rev;localStorage.setItem("rts_club",JSON.stringify(cl))}}catch(e){}
   if(S.cfg&&S.cfg.sessTotal==null)S.cfg.sessTotal=Math.max(+S.cfg.sessions||0,Math.min((+S.cfg.daysMax||+S.cfg.nDays||0)*2,(+S.cfg.sessions||0)+2));
   persist();
 })();
@@ -981,7 +985,7 @@ function sessItem(s){var it=catItem(s.intId);if(!it||!s.tap)return it;var t=tapO
 /* Reine Belastungszeit eines Intervalls (ohne Pausen, Aufwaermen, Cooldown) */
 function workMin(it,mode){if(!it)return null;if(it.wmin!=null)return it.wmin;if(it.wdist){var pr=personalPace(it,mode)||paceRange(repDist(it),mode);return it.wdist/500*(pr[0]+pr[1])/2/60}return null}
 /* ---------- Version, Plan-Hinweise, Soll-Ist, Umfangsdiagramm, Zielsplits, Selbsttest ---------- */
-var APP_VER="6.1",GEN_V=8;
+var APP_VER="6.2",GEN_V=8;
 function oldPlanHtml(){var p=S.plan;if(!p||p.v!==3||(p.gv||0)>=GEN_V||(S.profile&&S.profile.oldPlanOk===p.created))return "";
   return '<div class="banner warn" data-nocond><span>Dein Plan wurde mit einer älteren Version der App berechnet. Die neue Stundenlogik (Pflichtumfang 75 bis 125 % der Mindestzeit, optionale Einheiten bis zur Gesamtzeit, Tapering mit weniger Wiederholungen, Regattavorbereitung am Vortag) gilt erst nach einer Neuberechnung. Vergangene und laufende Wochen bleiben erhalten.</span><span class="row"><button class="btn small" type="button" id="opRe">Ab nächster Woche neu berechnen</button><button class="btn small ghost" type="button" id="opOk">Später</button></span></div>'}
 function bindOldPlan(rer){var a=document.getElementById("opRe"),b=document.getElementById("opOk");
@@ -1008,7 +1012,7 @@ function splitCardHtml(){var r=testRef();if(!r)return "";var ag=(parseISO(today(
 /* Selbsttest des Plan-Generators: feste Testfaelle, gepruefte Regeln */
 function selfTest(){
   var td=parseISO(today()),m0=addDays(monday(td),7),out=[],keep=S.cfg;
-  function rg(w,d,role,name){return{id:"t"+w,name:name||"Testregatta "+w,date:iso(addDays(m0,w*7+(d==null?5:d))),role:role||"ziel",dists:[2000],dist:2000}}
+  function rg(w,d,role,name,dist){dist=dist||2000;return{id:"t"+w,name:name||"Testregatta "+w,date:iso(addDays(m0,w*7+(d==null?5:d))),role:role||"ziel",dists:[dist],dist:dist}}
   var C=[["Beispiel: Pflicht 6 h, 4 Tage, 4 Einheiten; gesamt 10 h, 6 Tage, 8 Einheiten",{hours:6,hoursMax:10,sessions:4,sessTotal:8,nDays:4,daysMax:6,days:[0,2,4,5],lvl:1,regs:[rg(30)]}],
     ["Zielregatta, 7 h, 5 Einheiten; gesamt 9 h, 7 Einheiten",{hours:7,hoursMax:9,sessions:5,sessTotal:7,lvl:1,regs:[rg(30)]}],
     ["Zielregatta ohne optionale Einheiten",{hours:7,hoursMax:7,sessions:5,sessTotal:5,lvl:2,regs:[rg(30)]}],
@@ -1024,7 +1028,11 @@ function selfTest(){
     ["Kraftraum, Fahrrad nur outdoor: im Winter kein Rad",{hours:6,hoursMax:8,sessions:5,sessTotal:6,lvl:2,eq:{ergo:true,boot:true,kraft:true,rad:false,radO:true,lauf:false},regs:[rg(30)],chk:{bike:1,kr:1}}],
     ["Schwerpunkt Hybrid, Fahrrad nur outdoor: im Winter kein Rad",{focus:"hybrid",goal:"aufbau",hours:6,hoursMax:8,sessions:6,sessTotal:7,lvl:1,eq:{ergo:true,boot:false,kraft:true,rad:false,radO:true,lauf:false},regs:[],chk:{bike:1}}],
     ["Ohne Kraftraum: EGÜ statt Kraft",{hours:6,hoursMax:8,sessions:5,sessTotal:6,lvl:2,eq:{ergo:true,boot:true,kraft:false,rad:true,radO:true,lauf:true},regs:[rg(30)],chk:{kr:1}}],
-    ["Unter Masters-Alter (30): Kraftzahl nur nach Jahreszeit",{age:30,hours:6,hoursMax:8,sessions:5,sessTotal:6,lvl:2,regs:[rg(30)],chk:{kr:1}}]];
+    ["Unter Masters-Alter (30): Kraftzahl nur nach Jahreszeit",{age:30,hours:6,hoursMax:8,sessions:5,sessTotal:6,lvl:2,regs:[rg(30)],chk:{kr:1}}],
+    ["Streckenklasse Sprint (500 m): Wettkampfphase länger als Grundlagen",{hours:6,hoursMax:8,sessions:5,lvl:2,age:30,regs:[rg(30,5,"ziel","Sprint",500)],chk:{ph:"s"}}],
+    ["Streckenklasse Normal (2000 m): Vorbereitung länger als Grundlagen",{hours:6,hoursMax:8,sessions:5,lvl:2,age:30,regs:[rg(30,5,"ziel","Normal",2000)],chk:{ph:"n"}}],
+    ["Streckenklasse Lang (10000 m): Vorbereitung länger als Grundlagen",{hours:6,hoursMax:8,sessions:5,lvl:2,age:30,regs:[rg(30,5,"ziel","Lang",10000)],chk:{ph:"l"}}],
+    ["Streckenklasse Marathon (21097 m): Grundlagen länger als Wettkampfphase",{hours:6,hoursMax:8,sessions:5,lvl:2,age:30,regs:[rg(30,5,"ziel","Marathon",21097)],chk:{ph:"m"}}]];
   C.forEach(function(cs){
     var o0=Object.assign({},cs[1]),chk=o0.chk||{};delete o0.chk;
     var c=Object.assign(defaultCfg(),o0),msgs=[],p;
@@ -1068,6 +1076,9 @@ function selfTest(){
     if(bad.kr)msgs.push(pl(bad.kr,"Woche","Wochen")+" mit falscher Zahl an Kraft- bzw. EGÜ-Einheiten (Anteil nach Jahreszeit, Kraft nur mit Kraftraum)");
     if(bad.eg)msgs.push(pl(bad.eg,"Woche","Wochen")+" mit EGÜ trotz Kraftraum außerhalb von Entlastungswochen");
     if(bad.bk)msgs.push(pl(bad.bk,"Einheit","Einheiten")+" Fahrrad outdoor im Winter oder ohne passendes Gerät");
+    if(chk.ph){var pc={P1:0,P2:0,P3:0,P4:0};p.weeks.forEach(function(w){if(pc[w.ph]!=null)pc[w.ph]++});
+      var okp=chk.ph==="s"?pc.P4>pc.P1:chk.ph==="m"?pc.P1>pc.P4:pc.P2>pc.P1;
+      if(!okp)msgs.push("Phasenlängen passen nicht zur Streckenklasse (Phase 1/2/3/4: "+pc.P1+"/"+pc.P2+"/"+pc.P3+"/"+pc.P4+" Wochen)")}
     var mn=1e9,mx=0;p.weeks.forEach(function(w){if(["P5","RG","FT"].indexOf(w.ph)>=0)return;var v=pflMin(w.sessions);mn=Math.min(mn,v);mx=Math.max(mx,v)});
     out.push({n:cs[0],ok:!msgs.length,m:msgs.length?msgs:[p.weeks.length+" Wochen, Pflicht "+dec(mn/60,1)+" bis "+dec(mx/60,1)+" h ("+Math.round(mn/T*100)+" bis "+Math.round(mx/T*100)+" %)"+(short?", Hinweis: Untergrenze teils nicht erreichbar":"")]})});
   return out}
@@ -3861,7 +3872,7 @@ function uiHtml(){
    '<div class="card" id="pgCard"><h2>Paddel, der Pinguin</h2><label class="dchk"><input type="checkbox" id="pgShow"'+(pgPrefs().hide?'':' checked')+'>Pinguin-Knopf anzeigen</label><div class="meta">Tipp: Du kannst den Knopf mit dem Finger festhalten und beliebig verschieben.</div><label class="dchk"><input type="checkbox" id="pgLeft"'+(pgPrefs().side==="l"?' checked':'')+'>Knopf auf der linken Seite</label><div class="row"><button class="btn small ghost" type="button" id="pgOpen">Paddel fragen</button></div></div>'+
    '<div class="card" id="pwaCard"><h2>Als App installieren</h2><div class="meta">iPhone: Diese Seite in Safari öffnen, auf Teilen tippen, dann „Zum Home-Bildschirm“. Trage deine Daten erst in der installierten App ein.</div>'+(mem.installEv?'<div><button class="btn small" type="button" id="pwaBtn">App installieren</button></div>':'')+'</div>'+
    '<div class="card"><h2>Speicher</h2><div class="meta">'+esc(window.__rtStore?window.__rtStore.status():"")+'</div></div>'+
-   '<div class="card" id="stCard"><h2>Version und Selbsttest</h2><div class="meta">Ruder-Trainer Version '+APP_VER+', Plan-Generator '+GEN_V+'. Der Selbsttest erstellt 16 Testpläne (Rudern, Ausdauer, Kraft, Hybrid) und prüft feste Regeln: Pflichtumfang zwischen 75 und 125 % der Mindestzeit, optionale Einheiten im Rahmen von Zeit, Tagen und Einheiten gesamt, Tagestypen, Kraftanteil nach Jahreszeit, Fahrrad im Winter, Ruhetag, höchstens zwei Einheiten pro Tag, Tapering und Regattavorbereitung. Deine Daten bleiben unverändert.</div><div class="row"><button class="btn small" type="button" id="stRun">Selbsttest starten</button></div><div id="stOut" style="display:flex;flex-direction:column;gap:6px"></div></div>'}
+   '<div class="card" id="stCard"><h2>Version und Selbsttest</h2><div class="meta">Ruder-Trainer Version '+APP_VER+', Plan-Generator '+GEN_V+'. Der Selbsttest erstellt 20 Testpläne (Rudern, Ausdauer, Kraft, Hybrid) und prüft feste Regeln: Pflichtumfang zwischen 75 und 125 % der Mindestzeit, optionale Einheiten im Rahmen von Zeit, Tagen und Einheiten gesamt, Tagestypen, Kraftanteil nach Jahreszeit, Fahrrad im Winter, Ruhetag, höchstens zwei Einheiten pro Tag, Tapering und Regattavorbereitung. Deine Daten bleiben unverändert.</div><div class="row"><button class="btn small" type="button" id="stRun">Selbsttest starten</button></div><div id="stOut" style="display:flex;flex-direction:column;gap:6px"></div></div>'}
 function bindUi(){
   app.querySelectorAll('input[name="uiTheme"]').forEach(function(r){r.onchange=function(){var u=uiLoad();u.theme=r.value;uiSave(u);applyUi();toast("Gespeichert.")}});
   app.querySelectorAll('input[name="uiFont"]').forEach(function(r){r.onchange=function(){var u=uiLoad();u.font=r.value;uiSave(u);applyUi();toast("Gespeichert.")}});
@@ -5551,6 +5562,12 @@ function phWarnTxt(){var m=[];
   var a=PAR("phSprintMax"),b=PAR("phNormMax"),d=PAR("phLongMax");
   if(!(a<b&&b<d))m.push("Die Streckengrenzen müssen aufsteigen (Sprint < Normal < Lang). Sonst fällt eine Klasse weg.");
   return m.join(" ")}
+function zoneWarnTxt(){var m=[];
+  [["Maximalpuls",["zlo0","zb1","zb2","zb3","zb4","zhi"]],["Herzfrequenzreserve",["hrr0","hrr1","hrr2","hrr3","hrr4","hrr5"]]].forEach(function(z){
+    var v=z[1].map(function(k){return PAR(k)}),ok=true;for(var i=1;i<v.length;i++)if(!(v[i]>v[i-1]))ok=false;
+    if(!ok)m.push("Zonengrenzen "+z[0]+": Die Werte müssen von oben nach unten aufsteigen ("+v.join(", ")+"). Sonst werden Zonen leer oder falsch zugeordnet.")});
+  return m.join(" ")}
+function aTabWarn(t){return t.id==="ph"?phWarnTxt():t.id==="hf"?zoneWarnTxt():""}
 function aCell(k){if(!k)return '<td></td>';var a=aMeta(k);return '<td><input type="number" data-assume="'+k+'" min="'+a[5]+'" max="'+a[6]+'" step="'+a[7]+'" value="'+PAR(k)+'" aria-label="'+esc(a[2])+'" inputmode="decimal"></td>'}
 function aTabHtml(t){
   var ph=t.kind==="ph";
@@ -5558,7 +5575,7 @@ function aTabHtml(t){
    '<div style="overflow-x:auto"><table class="imx phtab"><tr><th style="width:'+(t.w||"30%")+'"></th>'+t.cols.map(function(c){return '<th>'+esc(c)+'</th>'}).join("")+'</tr>'+
    t.rows.map(function(r){return '<tr><td>'+esc(r[0])+'</td>'+r[1].map(aCell).join("")+'</tr>'}).join("")+
    (ph?'<tr class="phsum"><td>Summe</td>'+PH_CL.map(function(c){return '<td data-phsum="'+c[0]+'"'+(phSumBad(c)?' class="phbad"':'')+'>'+phSumTxt(c)+'</td>'}).join("")+'</tr><tr class="phprev"><td>40 Wochen</td>'+PH_CL.map(function(c,ci){return '<td data-phprev="'+ci+'">'+phPrevTxt(ci)+'</td>'}).join("")+'</tr>':'')+'</table></div>'+
-   (ph?'<div class="err" data-phwarn role="status"'+(phWarnTxt()?'':' hidden')+'>'+esc(phWarnTxt())+'</div>':'')+(ph?'<div class="meta">Zeile „40 Wochen“: Vorschau der Wochen je Phase 1/2/3/4 plus Tapering bei 40 Wochen bis zur Zielregatta.</div>':'')+
+   (t.id==="ph"||t.id==="hf"?'<div class="err" data-tabwarn="'+t.id+'" role="status"'+(aTabWarn(t)?'':' hidden')+'>'+esc(aTabWarn(t))+'</div>':'')+(ph?'<div class="meta">Zeile „40 Wochen“: Vorschau der Wochen je Phase 1/2/3/4 plus Tapering bei 40 Wochen bis zur Zielregatta.</div>':'')+
    (t.ex?'<div class="grid">'+t.ex.map(function(e){var a=aMeta(e[1]);return '<label>'+esc(e[0])+'<input type="number" data-assume="'+e[1]+'" min="'+a[5]+'" max="'+a[6]+'" step="'+a[7]+'" value="'+PAR(e[1])+'"></label>'}).join("")+'</div>':'')+
    '<div class="meta">'+(t.exNote?esc(t.exNote)+' ':'')+'<span data-badge="tab_'+t.id+'">'+aTabStat(t)+'</span> · Quelle oder Status: '+esc(t.src)+'</div>'+
    '<div class="row"><button class="btn small ghost danger" type="button" data-tabreset="'+t.id+'"'+(aTabStat(t)==="Alle Werte auf Standard"?' hidden':'')+'>Tabelle auf Standard</button></div>'+'</div>'}
@@ -5570,7 +5587,7 @@ function aGrpStat(keys){var n=keys.length,ch=keys.filter(function(k){return PAR(
 function aRefresh(){
   app.querySelectorAll("[data-areset]").forEach(function(b){var a=aMeta(b.dataset.areset);if(a&&!b.closest("[data-chgbody]"))b.hidden=PAR(a[1])===a[4]});
   A_TABS.forEach(function(t){var st=aTabStat(t),el=app.querySelectorAll('[data-badge="tab_'+t.id+'"]');el.forEach(function(e){e.textContent=st});app.querySelectorAll('[data-tabreset="'+t.id+'"]').forEach(function(b){b.hidden=st==="Alle Werte auf Standard"})});
-  var pw=phWarnTxt();app.querySelectorAll("[data-phwarn]").forEach(function(e){e.textContent=pw;e.hidden=!pw});
+  A_TABS.forEach(function(t){var w=aTabWarn(t);app.querySelectorAll('[data-tabwarn="'+t.id+'"]').forEach(function(e){e.textContent=w;e.hidden=!w})});
   PH_CL.forEach(function(c,ci){app.querySelectorAll('[data-phsum="'+c[0]+'"]').forEach(function(e){e.textContent=phSumTxt(c);e.classList.toggle("phbad",phSumBad(c))});app.querySelectorAll('[data-phprev="'+ci+'"]').forEach(function(e){e.textContent=phPrevTxt(ci)})});
   app.querySelectorAll("details.agrp[data-gk]").forEach(function(g){var st=g.querySelector("[data-gstat]");if(st)st.textContent=aGrpStat(g.dataset.gk.split(",").filter(Boolean));
     var rb=g.querySelector("[data-grpreset]");if(rb)rb.hidden=!g.dataset.gk.split(",").filter(Boolean).some(function(k){var a=aMeta(k);return a&&PAR(k)!==a[4]})});
