@@ -186,7 +186,7 @@ details.wk summary::-webkit-details-marker{display:none}
 .banner.alert{background:color-mix(in srgb,#e5484d 22%,var(--surface));border-left:4px solid #e5484d}
 details.more{border:1px dashed var(--line2);border-radius:10px;padding:8px 10px}details.more>summary{cursor:pointer;font-weight:600}details.more[open]>summary{margin-bottom:10px}details.more>.mbody{display:flex;flex-direction:column;gap:12px}
 table.phtab{width:100%;table-layout:fixed;border-collapse:collapse}table.phtab input{width:100%;min-width:0;padding:8px 2px;text-align:center;font-size:14px}table.phtab th,table.phtab td{padding:4px 2px;text-align:center;font-size:13px}table.phtab th{font-size:12px}table.phtab th:first-child,table.phtab td:first-child{text-align:left;width:26%}table.phtab tr.phsum td{font-weight:600;border-top:1px solid var(--line)}
-.gtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gtools input{flex:1;min-width:150px}.chgrow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}details.amore{display:flex;flex-direction:column;gap:6px}details.amore>summary,details.achg>summary{cursor:pointer}details.achg{padding:8px 0}table.phtab tr.phprev td{color:var(--muted,inherit);font-size:12px}
+.gtools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gtools:not(:has(:not([hidden]))){display:none}.chgrow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}details.achg>summary{cursor:pointer}details.achg{padding:8px 0}table.phtab tr.phprev td{color:var(--muted,inherit);font-size:12px}
 details.agrp{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid var(--line)}details.agrp>summary{cursor:pointer}details.agrp[open]>summary{margin-bottom:6px}
 .aflt{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.aflt label{flex:1;min-width:180px}
 .obrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
@@ -5567,12 +5567,11 @@ var A_TABS=[
   note:"Gilt, wenn die Begrenzung im Profil aktiv ist. 0 bedeutet keine Grenze.",
   cols:["Einheiten pro Woche","Stunden pro Woche"],rows:[["Kinder (U15)",["limU15","ageHU15"]],["B-Junioren (15 bis 16)",["limB","ageHB"]],["A-Junioren (17 bis 18)",["limA","ageHA"]],["Senioren (ab 19)",["limS",null]]],src:"Annahme aus der Praxis, nicht recherchiert.",w:"40%"},
  {id:"hf",grp:"Herzfrequenzzonen (Prozent des Maximalpulses)",imp:0,title:"Zonengrenzen",
-  note:"Prozent des Maximalpulses bzw. der Herzfrequenzreserve (British Rowing). Die Grenzen müssen aufsteigen. Die Methode wählst du im Profil.",
-  cols:["Maximalpuls (%)","Reserve (%)"],rows:[["Untergrenze exA",["zlo0","hrr0"]],["exA und Tempo",["zb1","hrr1"]],["Tempo und INA",["zb2","hrr2"]],["INA und HIA",["zb3","hrr3"]],["HIA und Anaerob",["zb4","hrr4"]],["Obergrenze Anaerob",["zhi","hrr5"]]],src:"siehe Quellen der Einzelwerte in den Annahmen als Text.",w:"40%"}];
+  note:"Prozent des Maximalpulses oder der Herzfrequenzreserve (British Rowing). Die Grenzen müssen aufsteigen. Die Methode wählst du im Profil.",
+  cols:["Maximalpuls (%)","Reserve (%)"],rows:[["Untergrenze exA",["zlo0","hrr0"]],["exA und Tempo",["zb1","hrr1"]],["Tempo und INA",["zb2","hrr2"]],["INA und HIA",["zb3","hrr3"]],["HIA und Anaerob",["zb4","hrr4"]],["Obergrenze Anaerob",["zhi","hrr5"]]],src:"British Rowing und eigene Annahmen",w:"40%"}];
 function aMeta(k){return ASSUME.filter(function(a){return a[1]===k})[0]}
 function aTabKeys(t){var k=[];t.rows.forEach(function(r){r[1].forEach(function(x){if(x)k.push(x)})});(t.ex||[]).forEach(function(e){k.push(e[1])});return k}
 var TAB_KEYS=[].concat.apply([],A_TABS.map(aTabKeys));
-var A_IMP=["profile","maxInt","intShare","intMaxShare","p3IntHeavy","deloadEvery","deloadPct","capPct","capFloorPct","taperWeeks","pflLo","pflHi","lockP12","lockP34","lvl0MaxInt","lvl1MaxInt","kraftWinter","kraftSommer","ageEasy","ageNoAna","ageKraft","ageGap","missWeeks","goalPct","warnRhr","illStartPct","vacShortPct","vacStartPct","injStartPct","cycPhasePct","rampStart","rampStep"];
 function aTabStat(t){var K=aTabKeys(t),c=K.filter(function(k){return PAR(k)!==aMeta(k)[4]}).length;return c?c+' von '+K.length+' Werten geändert':'Alle Werte auf Standard'}
 function aRevCount(rev){var n=ASSUME.filter(function(a){return TAB_KEYS.indexOf(a[1])<0&&rev["a:"+a[1]]&&rev["a:"+a[1]].ok}).length;A_TABS.forEach(function(t){if(rev["a:tab_"+t.id]&&rev["a:tab_"+t.id].ok)n++});return n+(rev.inj&&rev.inj.ok?1:0)}
 function aRevTotal(){return ASSUME.length-TAB_KEYS.length+A_TABS.length+1}
@@ -5601,7 +5600,6 @@ function aRefresh(){
   PH_CL.forEach(function(c,ci){app.querySelectorAll('[data-phsum="'+c[0]+'"]').forEach(function(e){e.textContent=phSumTxt(c)});app.querySelectorAll('[data-phprev="'+ci+'"]').forEach(function(e){e.textContent=phPrevTxt(ci)})});
   app.querySelectorAll("details.agrp[data-gk]").forEach(function(g){var st=g.querySelector("[data-gstat]");if(st)st.textContent=aGrpStat(g.dataset.gk.split(",").filter(Boolean));
     var rk=(g.dataset.grk||"").split(",").filter(Boolean),re=g.querySelector("[data-grev]");if(re)re.textContent=aGrpRevTxt(rk);
-    var bt=g.querySelector("[data-grprev]");if(bt&&rk.length){var rev=dvGet("rev")||{};bt.textContent=rk.every(function(k){return rev[k]&&rev[k].ok})?"Prüfung der Gruppe zurücknehmen":"Alle Werte der Gruppe als geprüft markieren"}
     var rb=g.querySelector("[data-grpreset]");if(rb)rb.hidden=!g.dataset.gk.split(",").filter(Boolean).some(function(k){var a=aMeta(k);return a&&PAR(k)!==a[4]})});
   app.querySelectorAll("details.achg").forEach(function(d){var sc=d.dataset.scope,n=aChgItems(sc).length,c=d.querySelector("[data-chgn]"),bd=d.querySelector("[data-chgbody]");if(c)c.textContent=n?pl(n,"Wert","Werte"):"keine";if(bd)bd.innerHTML=aChgBody(sc)})}
 function aResetKeys(keys){
@@ -5612,16 +5610,12 @@ function aResetKeys(keys){
   keys.forEach(function(k){app.querySelectorAll('[data-assume="'+k+'"]').forEach(function(i){i.value=PAR(k)})});
   aRefresh();return n}
 document.addEventListener("click",function(ev){
-  var b=ev.target&&ev.target.closest?ev.target.closest("[data-areset],[data-tabreset],[data-grpreset],[data-grprev]"):null;if(!b||b.closest("#cfmOv"))return;
+  var b=ev.target&&ev.target.closest?ev.target.closest("[data-areset],[data-tabreset],[data-grpreset]"):null;if(!b||b.closest("#cfmOv"))return;
   var msg=document.getElementById("devMsg"),n=0,g=b.closest("details.agrp");
   if(b.dataset.areset!=null&&b.dataset.areset!==""){n=aResetKeys([b.dataset.areset]);if(msg)msg.textContent=n?"Auf Standard gesetzt.":""}
   else if(b.dataset.tabreset){var t=A_TABS.filter(function(x){return x.id===b.dataset.tabreset})[0];if(t){n=aResetKeys(aTabKeys(t));if(msg)msg.textContent=n?pl(n,"Wert","Werte")+" auf Standard gesetzt.":""}}
   else if(b.hasAttribute("data-grpreset")&&g){n=aResetKeys((g.dataset.gk||"").split(",").filter(Boolean));if(msg)msg.textContent=n?pl(n,"Wert","Werte")+" auf Standard gesetzt.":""}
-  else if(b.hasAttribute("data-grprev")&&g){
-    var rk=(g.dataset.grk||"").split(",").filter(Boolean),rev=dvGet("rev")||{},all=rk.every(function(k){return rev[k]&&rev[k].ok}),note=g.querySelector("[data-grpnote]"),nv=note?note.value.trim():"";
-    rk.forEach(function(k){var c=app.querySelector('[data-rev="'+k+'"]');if(c&&c.checked===all){c.checked=!all;c.dispatchEvent(new Event("change",{bubbles:true}))}
-      if(!all&&nv){var ni=app.querySelector('[data-revnote="'+k+'"]');if(ni){ni.value=nv;ni.dispatchEvent(new Event("change",{bubbles:true}))}}});
-    aRefresh();if(msg)msg.textContent=all?"Prüfung zurückgenommen.":"Gruppe als geprüft markiert."}});
+});
 function assumeRow(a,noRev){
   var ch=PAR(a[1])!==a[4],cv=PAR(a[1]),ctl;
   if(a[9])ctl='<select data-assume="'+a[1]+'">'+a[9].map(function(o){return '<option value="'+o[0]+'"'+(+o[0]===cv?' selected':'')+'>'+esc(o[1])+'</option>'}).join("")+'</select>';
@@ -5654,12 +5648,12 @@ function aSecOf(a){return ASEC[a[1]]||"alg"}
 function aGroupsHtml(list,noRev){
   var groups=[],gm={},have={};list.forEach(function(a){have[a[1]]=1;if(!gm[a[0]]){gm[a[0]]=[];groups.push(a[0])}gm[a[0]].push(a)});
   return groups.map(function(g){
-    var tabs=A_TABS.filter(function(t){return t.grp===g&&aTabKeys(t).every(function(k){return have[k]})}),rows=[],imp=[],more=[],rk=[];
-    gm[g].forEach(function(a){if(TAB_KEYS.indexOf(a[1])>=0)return;(A_IMP.indexOf(a[1])>=0?imp:more).push(assumeRow(a,noRev));rk.push("a:"+a[1])});
-    tabs.forEach(function(t){(t.imp?imp:more).unshift(aTabHtml(t,noRev));rk.push("a:tab_"+t.id)});
-    var inner=imp.join(""),nm=more.length;
-    if(nm)inner+=imp.length?'<details class="amore"><summary class="meta">Weitere Werte ('+nm+')</summary>'+more.join("")+'</details>':more.join("");
-    if(!inner)inner='<div class="meta">Diese Werte stehen in einer Tabelle bei einer anderen Gruppe (Suche: Zonengrenzen).</div>';
+    var tabs=A_TABS.filter(function(t){return t.grp===g&&aTabKeys(t).every(function(k){return have[k]})}),rows=[],rk=[];
+    gm[g].forEach(function(a){if(TAB_KEYS.indexOf(a[1])>=0)return;rows.push(assumeRow(a,noRev));rk.push("a:"+a[1])});
+    tabs.forEach(function(t){rows.unshift(aTabHtml(t,noRev));rk.push("a:tab_"+t.id)});
+    var inner=rows.join("");
+    if(!inner){var ot=A_TABS.filter(function(t){return aTabKeys(t).some(function(k){return gm[g].some(function(a){return a[1]===k})})})[0];
+      inner='<div class="meta">Diese Werte stehen in der Tabelle „'+(ot?esc(ot.title):"")+'“'+(ot?' in der Gruppe „'+esc(ot.grp)+'“':"")+'.</div>'}
     return aGrp(g,inner,gm[g],noRev?[]:rk)}).join("")}
 function assumeSecHtml(indOnly,noRev){
   var ind=ASSUME.filter(function(a){return aSecOf(a)==="ind"});
@@ -5672,19 +5666,19 @@ function assumeSecHtml(indOnly,noRev){
   return h}
 function aGrp(g,inner,list,rk){var keys=list?list.map(function(a){return a[1]}):[],n=keys.length;rk=rk||[];
   var eff=/^Plan:|^Alter/.test(g)?'Wirkt auf den Plan erst nach „Ab nächster Woche neu berechnen“ bzw. nach neuer Planerstellung.':'Wirkt sofort.';
-  var tools='<div class="gtools"><button type="button" class="btn small ghost danger" data-grpreset hidden>Gruppe auf Standard</button>'+(rk.length?'<button type="button" class="btn small ghost" data-grprev>Alle Werte der Gruppe als geprüft markieren</button><input type="text" data-grpnote placeholder="Gemeinsame Prüfnotiz (optional)" aria-label="Gemeinsame Prüfnotiz">':'')+'</div>';
+  var tools='<div class="gtools"><button type="button" class="btn small ghost danger" data-grpreset hidden>Gruppe auf Standard</button></div>';
   return '<details class="agrp" data-gn="'+esc(g)+'" data-gk="'+keys.join(",")+'" data-grk="'+rk.join(",")+'"><summary><strong>'+esc(g)+'</strong> <span class="meta" data-gstat>'+aGrpStat(keys)+'</span> <span class="meta" data-grev>'+aGrpRevTxt(rk)+'</span> <span class="meta" data-gcnt></span></summary><div class="meta">'+eff+'</div>'+tools+inner+'</details>'}
-function aFltHtml(noRev){return '<div class="aflt"><label>Annahmen durchsuchen (Name, Kategorie, Quelle)<input type="search" data-aq placeholder="z. B. Alter, Entlastung, Kraft, Phase 3" autocomplete="off"></label><label class="dchk"><input type="checkbox" data-ach>nur geänderte Werte</label>'+(noRev?'':'<label class="dchk"><input type="checkbox" data-anr>nur nicht geprüfte Werte</label>')+'</div><div class="meta" data-anone hidden>Keine Annahme passt zum Filter.</div>'}
+function aFltHtml(noRev){return '<div class="aflt"><label>Annahmen durchsuchen (Name, Kategorie, Quelle)<input type="search" data-aq placeholder="z. B. Alter, Entlastung, Kraft, Phase 3" autocomplete="off"></label><label class="dchk"><input type="checkbox" data-ach>nur geänderte Werte</label>'+'</div><div class="meta" data-anone hidden>Keine Annahme passt zum Filter.</div>'}
 function aNorm(t){return String(t==null?"":t).toLowerCase().replace(/ä/g,"a").replace(/ö/g,"o").replace(/ü/g,"u").replace(/ß/g,"ss")}
 function aFilter(box){
-  var qs=aNorm(box.querySelector("[data-aq]").value).split(/[^a-z0-9%]+/).filter(Boolean),q=qs.length>0,ch=box.querySelector("[data-ach]").checked,nrb=box.querySelector("[data-anr]"),nr=!!(nrb&&nrb.checked),any=false;
+  var qs=aNorm(box.querySelector("[data-aq]").value).split(/[^a-z0-9%]+/).filter(Boolean),q=qs.length>0,ch=box.querySelector("[data-ach]").checked,any=false;
   box.querySelectorAll("details.agrp").forEach(function(g){var v=0,n=0,gname=aNorm(g.dataset.gn||"");
-    g.querySelectorAll(".aRow").forEach(function(r){n++;var t=aNorm(r.textContent)+" "+gname,b=r.querySelector("[data-badge]"),isCh=!!(b&&/geändert/.test(b.textContent)),rc=r.querySelector("[data-rev]"),ok=qs.every(function(w){return t.indexOf(w)>=0})&&(!ch||isCh)&&(!nr||(!!rc&&!rc.checked));r.hidden=!ok;if(ok)v++});
-    g.hidden=!v;if(v)any=true;if(q||ch||nr)g.open=true;g.querySelectorAll("details.amore").forEach(function(d){if(q||ch||nr)d.open=!!d.querySelector(".aRow:not([hidden])")});
-    var c=g.querySelector("[data-gcnt]");if(c)c.textContent=(q||ch||nr)?v+' von '+n:''});
+    g.querySelectorAll(".aRow").forEach(function(r){n++;var t=aNorm(r.textContent)+" "+gname,b=r.querySelector("[data-badge]"),isCh=!!(b&&/geändert/.test(b.textContent)),ok=qs.every(function(w){return t.indexOf(w)>=0})&&(!ch||isCh);r.hidden=!ok;if(ok)v++});
+    g.hidden=!v;if(v)any=true;if(q||ch)g.open=true;
+    var c=g.querySelector("[data-gcnt]");if(c)c.textContent=(q||ch)?v+' von '+n:''});
   var no=box.querySelector("[data-anone]");if(no)no.hidden=any}
-document.addEventListener("input",function(ev){var t=ev.target;if(t&&t.matches&&t.matches("[data-aq],[data-ach],[data-anr]")){var b=t.closest(".foldbody,#myA");if(b)aFilter(b)}});
-document.addEventListener("change",function(ev){var t=ev.target;if(t&&t.matches&&t.matches("[data-ach],[data-anr],[data-rev]")){var b=t.closest(".foldbody,#myA");if(b){aFilter(b);if(t.matches("[data-rev]"))aRefresh()}}});
+document.addEventListener("input",function(ev){var t=ev.target;if(t&&t.matches&&t.matches("[data-aq],[data-ach]")){var b=t.closest(".foldbody,#myA");if(b)aFilter(b)}});
+document.addEventListener("change",function(ev){var t=ev.target;if(t&&t.matches&&t.matches("[data-ach],[data-rev]")){var b=t.closest(".foldbody,#myA");if(b){aFilter(b);if(t.matches("[data-rev]"))aRefresh()}}});
 function assumeText(){
   var rev=dvGet("rev")||{},L=["Annahmen der Rudertrainer-App"+(mem.coach?" für "+mem.coach.name:""),"Stand: "+fmtDateL(new Date()),""],g="";
   ASSUME.forEach(function(a){if(a[0]!==g){g=a[0];L.push("");L.push(g)}var r=rev["a:"+a[1]]||{};L.push("- "+a[2]+": "+PAR(a[1])+" "+a[3]+(PAR(a[1])!==a[4]?" (Standard "+a[4]+")":"")+" | Quelle oder Status: "+a[8]+" | "+(r.ok?"geprüft":"nicht geprüft")+(r.note?" ("+r.note+")":""))});
