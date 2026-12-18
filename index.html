@@ -985,7 +985,7 @@ function sessItem(s){var it=catItem(s.intId);if(!it||!s.tap)return it;var t=tapO
 /* Reine Belastungszeit eines Intervalls (ohne Pausen, Aufwaermen, Cooldown) */
 function workMin(it,mode){if(!it)return null;if(it.wmin!=null)return it.wmin;if(it.wdist){var pr=personalPace(it,mode)||paceRange(repDist(it),mode);return it.wdist/500*(pr[0]+pr[1])/2/60}return null}
 /* ---------- Version, Plan-Hinweise, Soll-Ist, Umfangsdiagramm, Zielsplits, Selbsttest ---------- */
-var APP_VER="6.2",GEN_V=8;
+var APP_VER="6.3",GEN_V=8;
 function oldPlanHtml(){var p=S.plan;if(!p||p.v!==3||(p.gv||0)>=GEN_V||(S.profile&&S.profile.oldPlanOk===p.created))return "";
   return '<div class="banner warn" data-nocond><span>Dein Plan wurde mit einer älteren Version der App berechnet. Die neue Stundenlogik (Pflichtumfang 75 bis 125 % der Mindestzeit, optionale Einheiten bis zur Gesamtzeit, Tapering mit weniger Wiederholungen, Regattavorbereitung am Vortag) gilt erst nach einer Neuberechnung. Vergangene und laufende Wochen bleiben erhalten.</span><span class="row"><button class="btn small" type="button" id="opRe">Ab nächster Woche neu berechnen</button><button class="btn small ghost" type="button" id="opOk">Später</button></span></div>'}
 function bindOldPlan(rer){var a=document.getElementById("opRe"),b=document.getElementById("opOk");
@@ -3543,6 +3543,7 @@ function cycCiSave(){
   S.cyc.starts=S.cyc.starts||[];var i=S.cyc.starts.indexOf(td);
   if(g("ci-cstart").checked&&i<0){S.cyc.starts.push(td);S.cyc.starts.sort()}
   else if(!g("ci-cstart").checked&&i>=0)S.cyc.starts.splice(i,1)}
+function ciVerBtn(){return '<div class="row"><button class="btn small ghost" type="button" data-go="#optionen/verhindert">Krank, Urlaub, Verletzung oder wenig Zeit eintragen</button></div>'}
 function ciHtml(){
   if(!gam("ci"))return "";
   var t=today(),c=S.ci&&S.ci[t],edit=mem.ciEdit||!c,adv=c?ciAdvice(t):null,open=!c||!!mem.ciEdit||!!mem.ciOpen,
@@ -3551,11 +3552,11 @@ function ciHtml(){
     var a=ciAdvice(t);
     return head+'<div class="meta num">Schlaf '+c.sl+' von 5, Stimmung '+c.mo+' von 5, Muskelkater '+c.so+' von 5'+(c.rhr?', Ruhepuls '+c.rhr:'')+'</div>'+(function(){var q=cycOn()&&(S.cyc.days||{})[t];if(!q)return '';var ci=cycInfo(t);return '<div class="meta num">Zyklus: '+(ci?'Tag '+ci.day+(S.cyc.hc?'':', '+CYC_PH[ci.phase])+', ':'')+'Blutung '+CYC_BL[q.b][1]+', Beschwerden '+q.pain+' von 5, Energie '+q.en+' von 5</div>'})()+
      '<div><strong>'+(a.level==="rest"?"Heute eher Ruhe":a.level==="warn"?"Heute locker bleiben":"Gut erholt")+'</strong></div>'+a.lines.map(function(x){return '<div>'+esc(x)+'</div>'}).join("")+
-     '<div><button class="btn small ghost" type="button" id="ciEdit">Ändern</button></div>'+ciSrc()+'</div></details>'}
+     '<div><button class="btn small ghost" type="button" id="ciEdit">Ändern</button></div>'+ciSrc()+ciVerBtn()+'</div></details>'}
   c=c||{sl:3,mo:3,so:1,rhr:0};
   return head+'<div class="grid"><label>Schlaf (1 schlecht, 5 sehr gut)'+ciSel("ci-sl",c.sl)+'</label><label>Stimmung und Energie (1 schlecht, 5 sehr gut)'+ciSel("ci-mo",c.mo)+'</label></div>'+
    '<div class="grid"><label>Muskelkater (1 keiner, 5 stark)'+ciSel("ci-so",c.so)+'</label><label>Ruhepuls (optional, Schläge/min)<input id="ci-rhr" type="text" inputmode="numeric" placeholder="52" value="'+(c.rhr||"")+'"></label></div>'+
-   cycCiHtml()+'<div><button class="btn small" type="button" id="ciSave">Speichern</button></div><div class="err" id="ciErr" role="alert"></div>'+ciSrc()+'</div></details>'}
+   cycCiHtml()+'<div><button class="btn small" type="button" id="ciSave">Speichern</button></div><div class="err" id="ciErr" role="alert"></div>'+ciSrc()+ciVerBtn()+'</div></details>'}
 function bindCi(){
   var e=document.getElementById("ciEdit"),sv=document.getElementById("ciSave");
   function again(){var el=document.getElementById("ciCard");if(el){el.outerHTML=ciHtml();bindCi()}}
