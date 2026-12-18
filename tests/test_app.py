@@ -65,6 +65,20 @@ def main():
             page.wait_for_timeout(250)
         check("Hauptseiten öffnen ohne JavaScript-Fehler", not errors, "; ".join(errors[:3]))
 
+        # 1c. Morgen-Check: Knopf unten führt zu Krank, Urlaub, Verletzung
+        page.evaluate("()=>{location.hash='#heute'}")
+        page.wait_for_selector("#ciCard")
+        page.evaluate("()=>document.getElementById('ciCard').open=true")
+        btn = page.locator("#ciCard [data-go='#optionen/verhindert']")
+        check("Morgen-Check hat den Knopf zu Krank und Urlaub", btn.count() == 1)
+        last = page.evaluate("()=>{var b=document.querySelector('#ciCard .foldbody');return b.lastElementChild.querySelector('[data-go]')!==null}")
+        check("Der Knopf steht ganz unten in der Karte", last)
+        page.evaluate("()=>document.querySelector('#ciCard [data-go=\"#optionen/verhindert\"]').click()")
+        page.wait_for_timeout(500)
+        check("Knopf öffnet Verhinderung und weniger Zeit",
+              page.evaluate("()=>location.hash") == "#optionen/verhindert"
+              and "Krank" in page.inner_text("body") and "Urlaub" in page.inner_text("body"))
+
         # 2. Selbsttest über die Oberfläche
         page.evaluate("()=>{location.hash='#optionen/ui'}")
         page.wait_for_selector("#stRun")
