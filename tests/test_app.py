@@ -79,6 +79,32 @@ def main():
               page.evaluate("()=>location.hash") == "#optionen/verhindert"
               and "Krank" in page.inner_text("body") and "Urlaub" in page.inner_text("body"))
 
+        # 1d. Lob lässt sich schließen. Fehler früher: auf "Heute" hatte der Knopf keine Funktion.
+        # Dafür eine temporäre Kopie der App mit Zugang zu `mem` (die App-Variablen sind sonst nicht erreichbar).
+        import tempfile
+        src = (ROOT / "index.html").read_text(encoding="utf-8")
+        k = src.rfind("\nrenderWho();\n")
+        hook = src[:k] + "\nwindow.__mem=mem;renderWho();\n" + src[k + len("\nrenderWho();\n"):]
+        tmp = pathlib.Path(tempfile.mkdtemp()) / "index.html"
+        tmp.write_text(hook, encoding="utf-8")
+        pp = browser.new_page(viewport={"width": 400, "height": 900})
+        pp.route(re.compile(r"^https?://"), lambda r: r.abort())
+        pp.add_init_script("try{localStorage.setItem('rt_ob',JSON.stringify({done:true}))}catch(e){}")
+        perr = []
+        pp.on("pageerror", lambda e: perr.append(str(e)))
+        pp.goto(tmp.as_uri() + "#plan", wait_until="domcontentloaded")
+        pp.wait_for_timeout(600)
+        for h in ["#heute", "#historie"]:
+            pp.evaluate("()=>{location.hash='#plan'}")
+            pp.wait_for_timeout(200)
+            pp.evaluate("(h)=>{__mem.praise={tone:'ok',head:'Das zählt.',body:['Test']};location.hash=h}", h)
+            pp.wait_for_selector("#praiseX", timeout=3000)
+            pp.evaluate("()=>document.getElementById('praiseX').click()")
+            pp.wait_for_timeout(300)
+            check(f"Lob schließen funktioniert auf {h}", pp.locator("#praiseX").count() == 0)
+        check("Lob schließen ohne JavaScript-Fehler", not perr, "; ".join(perr[:3]))
+        pp.close()
+
         # 2. Selbsttest über die Oberfläche
         page.evaluate("()=>{location.hash='#optionen/ui'}")
         page.wait_for_selector("#stRun")
