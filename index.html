@@ -985,7 +985,7 @@ function sessItem(s){var it=catItem(s.intId);if(!it||!s.tap)return it;var t=tapO
 /* Reine Belastungszeit eines Intervalls (ohne Pausen, Aufwaermen, Cooldown) */
 function workMin(it,mode){if(!it)return null;if(it.wmin!=null)return it.wmin;if(it.wdist){var pr=personalPace(it,mode)||paceRange(repDist(it),mode);return it.wdist/500*(pr[0]+pr[1])/2/60}return null}
 /* ---------- Version, Plan-Hinweise, Soll-Ist, Umfangsdiagramm, Zielsplits, Selbsttest ---------- */
-var APP_VER="6.3",GEN_V=8;
+var APP_VER="6.4",GEN_V=8;
 function oldPlanHtml(){var p=S.plan;if(!p||p.v!==3||(p.gv||0)>=GEN_V||(S.profile&&S.profile.oldPlanOk===p.created))return "";
   return '<div class="banner warn" data-nocond><span>Dein Plan wurde mit einer älteren Version der App berechnet. Die neue Stundenlogik (Pflichtumfang 75 bis 125 % der Mindestzeit, optionale Einheiten bis zur Gesamtzeit, Tapering mit weniger Wiederholungen, Regattavorbereitung am Vortag) gilt erst nach einer Neuberechnung. Vergangene und laufende Wochen bleiben erhalten.</span><span class="row"><button class="btn small" type="button" id="opRe">Ab nächster Woche neu berechnen</button><button class="btn small ghost" type="button" id="opOk">Später</button></span></div>'}
 function bindOldPlan(rer){var a=document.getElementById("opRe"),b=document.getElementById("opOk");
@@ -2143,6 +2143,7 @@ function viewHeute(){
   var hcy=document.getElementById("hCyc");if(hcy)hcy.onclick=function(){mem.chk="cycle";location.hash="#check"};
   var so=document.getElementById("splOk");if(so)so.onclick=function(){S.profile=S.profile||{};S.profile.splitSeen=testRef().date;persist();viewHeute()};
   var hm=app.querySelector('details[data-k="hmore"]');if(hm)hm.addEventListener("toggle",function(){mem.fold=mem.fold||{};mem.fold.hmore=hm.open});
+  var px=document.getElementById("praiseX");if(px)px.onclick=function(){mem.praise=null;viewHeute()};
   bindTodayTpl();if(gam("ci")){bindCi();bindWarn()}
   app.querySelectorAll("[data-askses]").forEach(function(b){b.addEventListener("click",function(e){e.stopPropagation();askQDlg({type:"session",date:b.dataset.asd,title:b.dataset.asst},function(){viewHeute()})})});
   app.querySelectorAll("[data-obshow]").forEach(function(b){b.onclick=function(){mem.wiz={step:0,list:true,again:true};location.hash="#start"}});
